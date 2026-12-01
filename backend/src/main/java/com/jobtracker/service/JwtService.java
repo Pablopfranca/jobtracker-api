@@ -23,9 +23,17 @@ public class JwtService {
 
     public String generate(User user) {
         var now = new Date();
+        long passwordChangedAt =
+                user.getPasswordChangedAt() == null
+                        ? 0L
+                        : user.getPasswordChangedAt()
+                                .atZone(java.time.ZoneId.systemDefault())
+                                .toInstant()
+                                .toEpochMilli();
         return Jwts.builder()
                 .subject(user.getEmail())
                 .claim("role", user.getRole().name())
+                .claim("passwordChangedAt", passwordChangedAt)
                 .issuedAt(now)
                 .expiration(new Date(now.getTime() + expiration))
                 .signWith(key)
@@ -46,6 +54,30 @@ public class JwtService {
             extractEmail(token);
             return true;
         } catch (JwtException | IllegalArgumentException e) {
+            return false;
+        }
+    }
+
+    public boolean isValidForUser(String token, User user) {
+        if (!isValid(token)) return false;
+        try {
+            Long tokenPasswordChangedAt =
+                    Jwts.parser()
+                            .verifyWith(key)
+                            .build()
+                            .parseSignedClaims(token)
+                            .getPayload()
+                            .get("passwordChangedAt", Long.class);
+            long currentPasswordChangedAt =
+                    user.getPasswordChangedAt() == null
+                            ? 0L
+                            : user.getPasswordChangedAt()
+                                    .atZone(java.time.ZoneId.systemDefault())
+                                    .toInstant()
+                                    .toEpochMilli();
+            return tokenPasswordChangedAt != null
+                    && tokenPasswordChangedAt >= currentPasswordChangedAt;
+        } catch (JwtException | IllegalArgumentException | NullPointerException e) {
             return false;
         }
     }

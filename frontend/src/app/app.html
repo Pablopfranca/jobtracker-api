@@ -133,7 +133,12 @@
     @if (store.error()) {
       <p class="error" role="alert">{{ store.error() }}</p>
     }
-    @if (!store.api.session()) {
+    @if (
+      !store.api.session() &&
+      !router.url.startsWith('/recuperar-senha') &&
+      !router.url.startsWith('/redefinir-senha') &&
+      !router.url.startsWith('/confirmar-email')
+    ) {
       <section class="auth">
         <p class="eyebrow">ACOMPANHE SUA JORNADA</p>
         <h1>{{ store.register ? 'Crie sua conta' : 'Bem-vindo de volta' }}</h1>
@@ -177,6 +182,16 @@
             {{ store.busy() ? 'Aguarde…' : store.register ? 'Criar conta' : 'Entrar' }}
           </button>
         </form>
+        @if (!store.register) {
+          <button
+            type="button"
+            class="link"
+            [routerLink]="['/recuperar-senha']"
+            [disabled]="store.busy()"
+          >
+            Esqueci minha senha
+          </button>
+        }
         <button class="link" (click)="store.register = !store.register" [disabled]="store.busy()">
           {{ store.register ? 'Já tenho uma conta' : 'Quero me cadastrar' }}
         </button>

@@ -1,7 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Component, ElementRef, HostListener, ViewChild, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { TrackerStore } from './tracker.store';
 import { ProfileMenu } from './shared/profile-menu';
 
@@ -13,6 +13,7 @@ import { ProfileMenu } from './shared/profile-menu';
 })
 export class App {
   readonly store = inject(TrackerStore);
+  readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);
   readonly mobile = signal(this.isMobileViewport());
   readonly sidebarOpen = signal(!this.mobile());

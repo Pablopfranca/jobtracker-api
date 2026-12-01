@@ -31,6 +31,10 @@ spring:
       enabled: true
       path: /h2-console
 app:
+  frontend-url: ${FRONTEND_URL:http://127.0.0.1:4200}
+  email:
+    provider: ${EMAIL_PROVIDER:test}
+    from: ${EMAIL_FROM:JobTracker <no-reply@jobtracker.local>}
   jwt:
     secret: ${JWT_SECRET:jobtracker-development-secret-key-change-this-before-production-123456}
     expiration-ms: ${JWT_EXPIRATION_MS:86400000}

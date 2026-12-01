@@ -44,6 +44,10 @@ Requer Docker Compose v2. O build usa uma imagem Temurin 21 com o Maven Wrapper 
 
 A API fica em `http://localhost:8080`, Swagger em `http://localhost:8080/swagger-ui.html` e saúde em `http://localhost:8080/actuator/health`. O backend aguarda o healthcheck do PostgreSQL e conecta em `postgres:5432` pela rede do Compose. Para o DBeaver, use `127.0.0.1:5433`. Pare a API executada pelo Maven antes de subir o container, para liberar a porta 8080.
 
+O Compose também inicia o Mailpit em `http://127.0.0.1:8025`. Ele captura
+os e-mails de recuperação e confirmação sem entregá-los a endereços reais.
+O SMTP interno usa `mailpit:1025`.
+
 As credenciais padrão são para desenvolvimento. Para sobrescrevê-las, configure `DATABASE_PASSWORD`, `JWT_SECRET`, `SUPERADMIN_EMAIL` e `SUPERADMIN_PASSWORD` em um arquivo `.env` local, ignorado pelo Git e pelo build Docker. Em um volume existente, mudar `DATABASE_PASSWORD` não altera a senha do usuário PostgreSQL; ela precisa ser atualizada no banco. O bootstrap também não deve ser usado como mecanismo de troca da senha de um administrador existente.
 
 O volume `jobtracker_data` é reutilizado. `docker compose down` mantém os dados; `docker compose down -v` os apaga. Volume persistente não substitui backup.
@@ -88,6 +92,23 @@ Exemplo de cadastro:
 }
 ```
 
+## Manutenção da conta
+
+As rotas públicas de recuperação não informam se o e-mail existe:
+
+- `POST /api/auth/password-reset/request` com `{"email":"maria@example.com"}`
+- `POST /api/auth/password-reset/confirm` com `{"token":"<token>","newPassword":"NovaSenha123!"}`
+
+Os tokens têm validade de 30 minutos, são armazenados apenas como hash, têm uso único e são limitados a cinco solicitações por hora.
+
+Rotas autenticadas para manutenção:
+
+- `PUT /api/auth/me/name` com `{"name":"Maria Silva"}`
+- `POST /api/auth/me/email/request` com `{"email":"novo@example.com"}`
+- `POST /api/auth/me/email/confirm` com `{"token":"<token>"}` (também pode ser chamado por um link público)
+
+A alteração de e-mail mantém o endereço atual até a confirmação. O provedor padrão desta versão é `TestEmailSender`, que registra as mensagens em memória para testes e pode ser substituído por uma implementação de `EmailSender` para SMTP ou outro provedor.
+
 ## Fluxo sugerido para testar
 
 1. Faça login como superadmin e guarde o token.
@@ -127,9 +148,14 @@ Exemplo de cadastro:
 ### Públicas
 - `POST /api/auth/register`
 - `POST /api/auth/login`
+- `POST /api/auth/password-reset/request`
+- `POST /api/auth/password-reset/confirm`
+- `POST /api/auth/me/email/confirm`
 
 ### Autenticadas
 - `GET /api/auth/me`
+- `PUT /api/auth/me/name`
+- `POST /api/auth/me/email/request`
 - `/api/companies` (GET, POST)
 - `/api/companies/{id}` (GET, PUT, DELETE)
 - `/api/stages` (GET, POST)

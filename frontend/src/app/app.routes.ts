@@ -7,6 +7,18 @@ const superAdminGuard: CanActivateFn = () =>
 
 export const routes: Routes = [
   {
+    path: 'recuperar-senha',
+    loadComponent: () => import('./pages/password-request').then((m) => m.PasswordRequest),
+  },
+  {
+    path: 'redefinir-senha',
+    loadComponent: () => import('./pages/password-reset').then((m) => m.PasswordReset),
+  },
+  {
+    path: 'confirmar-email',
+    loadComponent: () => import('./pages/email-confirm').then((m) => m.EmailConfirm),
+  },
+  {
     path: 'admin/empresas-pendentes',
     canActivate: [superAdminGuard],
     loadComponent: () => import('./pages/admin-companies').then((m) => m.AdminCompanies),

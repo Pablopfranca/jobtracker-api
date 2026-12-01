@@ -30,6 +30,8 @@ public class User {
     @Column(nullable = false)
     private LocalDateTime createdAt;
 
+    @Column private LocalDateTime passwordChangedAt;
+
     protected User() {}
 
     public User(String name, String email, String password, UserRole role) {
@@ -62,6 +64,23 @@ public class User {
 
     public void updateProfileImage(String profileImage) {
         this.profileImage = profileImage;
+    }
+
+    public void updateName(String name) {
+        this.name = name;
+    }
+
+    public void updateEmail(String email) {
+        this.email = email;
+    }
+
+    public void updatePassword(String password) {
+        this.password = password;
+        this.passwordChangedAt = LocalDateTime.now();
+    }
+
+    public LocalDateTime getPasswordChangedAt() {
+        return passwordChangedAt;
     }
 
     public UserRole getRole() {

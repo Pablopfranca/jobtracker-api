@@ -1,8 +1,10 @@
 import { Component, ElementRef, HostListener, ViewChild, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { TrackerStore } from '../tracker.store';
 
 @Component({
   selector: 'app-profile-menu',
+  imports: [FormsModule],
   templateUrl: './profile-menu.html',
   styleUrl: './profile-menu.scss',
 })
@@ -12,9 +14,59 @@ export class ProfileMenu {
   @ViewChild('menu', { static: true }) menu!: ElementRef<HTMLDetailsElement>;
   @ViewChild('imageDialog', { static: true }) dialog!: ElementRef<HTMLDialogElement>;
   @ViewChild('imageInput', { static: true }) input!: ElementRef<HTMLInputElement>;
+  @ViewChild('accountDialog', { static: true })
+  accountDialog!: ElementRef<HTMLDialogElement>;
   readonly draft = signal<string | null>(null);
   readonly reading = signal(false);
   readonly imageError = signal('');
+  readonly accountBusy = signal(false);
+  readonly accountSuccess = signal('');
+  nameDraft = '';
+  emailDraft = '';
+
+  openAccountEditor() {
+    this.menu.nativeElement.open = false;
+    this.store.error.set('');
+    this.accountSuccess.set('');
+    this.nameDraft = this.store.api.session()?.name ?? '';
+    this.emailDraft = '';
+    this.accountDialog.nativeElement.showModal();
+  }
+
+  closeAccountEditor() {
+    if (!this.accountBusy()) this.accountDialog.nativeElement.close();
+  }
+
+  async saveName() {
+    if (this.accountBusy() || !this.nameDraft.trim()) return;
+    this.accountBusy.set(true);
+    this.store.error.set('');
+    this.accountSuccess.set('');
+    try {
+      await this.store.api.updateName(this.nameDraft.trim());
+      this.accountSuccess.set('Nome atualizado.');
+    } catch (error) {
+      this.store.reportError(error);
+    } finally {
+      this.accountBusy.set(false);
+    }
+  }
+
+  async requestEmailChange() {
+    if (this.accountBusy() || !this.emailDraft.trim()) return;
+    this.accountBusy.set(true);
+    this.store.error.set('');
+    this.accountSuccess.set('');
+    try {
+      const response = await this.store.api.requestEmailChange(this.emailDraft.trim());
+      this.accountSuccess.set(response.message);
+      this.emailDraft = '';
+    } catch (error) {
+      this.store.reportError(error);
+    } finally {
+      this.accountBusy.set(false);
+    }
+  }
 
   @HostListener('document:pointerdown', ['$event'])
   closeOutside(event: PointerEvent) {

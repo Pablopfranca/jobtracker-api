@@ -52,7 +52,7 @@ import { HttpErrorResponse } from '@angular/common/http';
           </div>
         } @else {
           <form #form="ngForm" (ngSubmit)="save(form)">
-            <fieldset [disabled]="store.busy()">
+            <fieldset class="detail-form-grid" [disabled]="store.busy()">
               <label>
                 Vaga
                 <input name="jobTitle" [(ngModel)]="a.jobTitle" required maxlength="180" />
@@ -91,7 +91,7 @@ import { HttpErrorResponse } from '@angular/common/http';
                 Link da vaga
                 <input name="jobUrl" [(ngModel)]="a.jobUrl" maxlength="1000" />
               </label>
-              <label>
+              <label class="detail-form-wide">
                 Descrição
                 <textarea name="description" [(ngModel)]="a.description" rows="6"></textarea>
               </label>

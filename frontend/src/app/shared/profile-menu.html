@@ -37,6 +37,9 @@
     <button type="button" (click)="openImageEditor()" [disabled]="store.busy()">
       Editar imagem de perfil
     </button>
+    <button type="button" (click)="openAccountEditor()" [disabled]="store.busy()">
+      Editar dados da conta
+    </button>
     <button type="button" class="danger" (click)="logout()" [disabled]="store.busy()">Sair</button>
   </div>
 </details>
@@ -117,4 +120,67 @@
       {{ store.busy() ? 'Salvando…' : 'Salvar imagem' }}
     </button>
   </div>
+</dialog>
+<dialog #accountDialog aria-labelledby="account-title" (cancel)="closeAccountEditor()">
+  <div class="heading">
+    <h2 id="account-title">Dados da conta</h2>
+    <button
+      type="button"
+      aria-label="Fechar edição da conta"
+      (click)="closeAccountEditor()"
+      [disabled]="accountBusy()"
+    >
+      ✕
+    </button>
+  </div>
+
+  <form (ngSubmit)="saveName()">
+    <label>
+      Nome
+      <input
+        name="accountName"
+        [(ngModel)]="nameDraft"
+        required
+        maxlength="120"
+        autocomplete="name"
+      />
+    </label>
+    <div class="actions">
+      <button type="submit" class="primary" [disabled]="accountBusy() || !nameDraft.trim()">
+        {{ accountBusy() ? 'Salvando…' : 'Salvar nome' }}
+      </button>
+    </div>
+  </form>
+
+  <hr />
+
+  <form (ngSubmit)="requestEmailChange()">
+    <label>
+      Novo e-mail
+      <input
+        name="accountEmail"
+        type="email"
+        [(ngModel)]="emailDraft"
+        required
+        email
+        maxlength="180"
+        autocomplete="email"
+      />
+    </label>
+    <p class="muted">
+      O e-mail atual só será alterado depois que o novo endereço confirmar a solicitação.
+    </p>
+    <div class="actions">
+      <button type="submit" class="primary" [disabled]="accountBusy() || !emailDraft.trim()">
+        {{ accountBusy() ? 'Enviando…' : 'Solicitar alteração' }}
+      </button>
+    </div>
+  </form>
+
+  @if (accountSuccess()) {
+    <p class="success" role="status">{{ accountSuccess() }}</p>
+  }
+  @if (store.error()) {
+    <p class="error" role="alert">{{ store.error() }}</p>
+  }
 </dialog>
