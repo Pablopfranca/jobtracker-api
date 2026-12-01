@@ -40,6 +40,10 @@ public class ApplicationNote {
         return content;
     }
 
+    public void updateContent(String content) {
+        this.content = content;
+    }
+
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }

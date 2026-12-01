@@ -71,4 +71,20 @@ public class ApplicationController {
             @PathVariable Long id, @Valid @RequestBody ApplicationNoteRequest r, Authentication a) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.addNote(id, r, a.getName()));
     }
+
+    @PutMapping("/{id}/notes/{noteId}")
+    ApplicationNoteResponse updateNote(
+            @PathVariable Long id,
+            @PathVariable Long noteId,
+            @Valid @RequestBody ApplicationNoteRequest r,
+            Authentication a) {
+        return service.updateNote(id, noteId, r, a.getName());
+    }
+
+    @DeleteMapping("/{id}/notes/{noteId}")
+    ResponseEntity<Void> deleteNote(
+            @PathVariable Long id, @PathVariable Long noteId, Authentication a) {
+        service.deleteNote(id, noteId, a.getName());
+        return ResponseEntity.noContent().build();
+    }
 }

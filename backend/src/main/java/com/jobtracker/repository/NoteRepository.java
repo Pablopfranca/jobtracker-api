@@ -5,5 +5,7 @@ import java.util.*;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface NoteRepository extends JpaRepository<ApplicationNote, Long> {
+    Optional<ApplicationNote> findByIdAndApplicationId(Long id, Long applicationId);
+
     List<ApplicationNote> findByApplicationIdOrderByCreatedAtDesc(Long applicationId);
 }

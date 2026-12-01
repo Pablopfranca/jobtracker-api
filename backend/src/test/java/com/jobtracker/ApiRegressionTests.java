@@ -412,6 +412,96 @@ class ApiRegressionTests {
                 .asText();
     }
 
+    @Test
+    void protectsNoteCrudAndHistoryByApplicationOwnerAndNoteParent() throws Exception {
+        String token = register(UUID.randomUUID() + "@example.com");
+        String outsider = register(UUID.randomUUID() + "@example.com");
+        long companyId =
+                request(post("/api/companies"), token, Map.of("name", "Notes company"), 201)
+                        .get("id")
+                        .asLong();
+        long stageId =
+                request(
+                                post("/api/stages"),
+                                token,
+                                Map.of(
+                                        "name",
+                                        "Applied",
+                                        "position",
+                                        0,
+                                        "color",
+                                        "blue",
+                                        "isFinal",
+                                        false),
+                                201)
+                        .get("id")
+                        .asLong();
+        var payload =
+                Map.of(
+                        "companyId",
+                        companyId,
+                        "stageId",
+                        stageId,
+                        "jobTitle",
+                        "Developer",
+                        "appliedAt",
+                        "2026-11-05");
+        String path =
+                "/api/applications/"
+                        + request(post("/api/applications"), token, payload, 201).get("id");
+        String otherPath =
+                "/api/applications/"
+                        + request(post("/api/applications"), token, payload, 201).get("id");
+        assertEquals(0, request(get(path + "/notes"), token, null, 200).size());
+        JsonNode history = request(get(path + "/history"), token, null, 200).get(0);
+        assertTrue(history.get("previousStageName").isNull());
+        assertEquals("Applied", history.get("newStageName").asText());
+        assertEquals("Test User", history.get("changedBy").asText());
+        assertNotNull(history.get("changedAt"));
+        request(post(path + "/notes"), token, Map.of("content", "  "), 400);
+        JsonNode note = request(post(path + "/notes"), token, Map.of("content", "First note"), 201);
+        String notePath = path + "/notes/" + note.get("id");
+        request(get(path), outsider, null, 403);
+        request(get(path + "/history"), outsider, null, 403);
+        request(get(path + "/notes"), outsider, null, 403);
+        request(post(path + "/notes"), outsider, Map.of("content", "Forbidden"), 403);
+        request(put(notePath), outsider, Map.of("content", "Forbidden"), 403);
+        request(delete(notePath), outsider, null, 403);
+        request(
+                put(otherPath + "/notes/" + note.get("id")),
+                token,
+                Map.of("content", "Wrong parent"),
+                404);
+        request(delete(otherPath + "/notes/" + note.get("id")), token, null, 404);
+        request(put(notePath), token, Map.of("content", "\n  "), 400);
+        request(put(notePath), token, Map.of(), 400);
+        mvc.perform(
+                        put(notePath)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"content\":\"Anonymous\"}"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(delete(notePath)).andExpect(status().isUnauthorized());
+        JsonNode persistedNote = request(get(path + "/notes"), token, null, 200).get(0);
+        JsonNode edited = request(put(notePath), token, Map.of("content", "Updated note"), 200);
+        assertEquals("Updated note", edited.get("content").asText());
+        assertEquals(note.get("author"), edited.get("author"));
+        assertEquals(persistedNote.get("createdAt"), edited.get("createdAt"));
+        assertEquals(
+                "Updated note",
+                request(get(path + "/notes"), token, null, 200).get(0).get("content").asText());
+        request(delete(notePath), token, null, 204);
+        assertEquals(0, request(get(path + "/notes"), token, null, 200).size());
+        request(put(notePath), token, Map.of("content", "Gone"), 404);
+        request(delete(notePath), token, null, 404);
+        long remainingNote =
+                request(post(path + "/notes"), token, Map.of("content", "Preserved"), 201)
+                        .get("id")
+                        .asLong();
+        request(delete(path), token, null, 204);
+        request(put(path + "/notes/" + remainingNote), token, Map.of("content", "Hidden"), 404);
+        request(delete(path + "/notes/" + remainingNote), token, null, 404);
+    }
+
     private JsonNode request(
             MockHttpServletRequestBuilder request, String token, Object body, int status)
             throws Exception {

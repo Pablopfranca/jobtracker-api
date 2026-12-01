@@ -220,4 +220,24 @@ public class ApplicationService {
                                         n.getCreatedAt()))
                 .toList();
     }
+
+    private ApplicationNote ownedNote(Long id, Long noteId, String email) {
+        owned(id, email);
+        return notes.findByIdAndApplicationId(noteId, id)
+                .orElseThrow(() -> new NoSuchElementException("Observação não encontrada."));
+    }
+
+    @Transactional
+    public ApplicationNoteResponse updateNote(
+            Long id, Long noteId, ApplicationNoteRequest r, String email) {
+        var n = ownedNote(id, noteId, email);
+        n.updateContent(r.content());
+        return new ApplicationNoteResponse(
+                n.getId(), n.getContent(), n.getUser().getName(), n.getCreatedAt());
+    }
+
+    @Transactional
+    public void deleteNote(Long id, Long noteId, String email) {
+        notes.delete(ownedNote(id, noteId, email));
+    }
 }

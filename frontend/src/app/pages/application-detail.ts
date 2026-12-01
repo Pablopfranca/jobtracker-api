@@ -5,9 +5,11 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { Application } from '../api';
 import { TrackerStore } from '../tracker.store';
 import { Select } from '../shared/select';
+import { ApplicationActivity } from './application-activity';
+import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
-  imports: [FormsModule, RouterLink, Select],
+  imports: [FormsModule, RouterLink, Select, ApplicationActivity],
   template: `
     <div class="heading">
       <div>
@@ -18,6 +20,10 @@ import { Select } from '../shared/select';
     </div>
     @if (loading()) {
       <p role="status">Carregando candidatura…</p>
+    }
+    @if (!loading() && loadError()) {
+      <p class="error" role="alert">{{ loadError() }}</p>
+      <button type="button" (click)="retry.update(increment)">Tentar novamente</button>
     }
     @if (!loading() && application; as a) {
       <section class="detail-panel">
@@ -99,6 +105,7 @@ import { Select } from '../shared/select';
           </form>
         }
       </section>
+      <app-application-activity [applicationId]="a.id" />
     }
   `,
 })
@@ -112,6 +119,9 @@ export class ApplicationDetail {
   private readonly data = toSignal(this.route.data, { initialValue: this.route.snapshot.data });
   readonly readOnly = computed(() => this.data()['readOnly'] === true);
   readonly loading = signal(true);
+  readonly loadError = signal('');
+  readonly retry = signal(0);
+  readonly increment = (value: number) => value + 1;
   private readonly original = signal<Application | null>(null);
   application: Application | null = null;
   readonly companyOptions = computed(() => {
@@ -134,14 +144,22 @@ export class ApplicationDetail {
   constructor() {
     effect((onCleanup) => {
       const id = Number(this.params().get('id'));
+      this.retry();
       const session = this.store.api.session();
       let cancelled = false;
       onCleanup(() => {
         cancelled = true;
       });
       this.loading.set(true);
+      this.loadError.set('');
       this.application = null;
+      this.original.set(null);
       if (!session) return;
+      if (!Number.isSafeInteger(id) || id <= 0) {
+        this.loadError.set('Candidatura não encontrada.');
+        this.loading.set(false);
+        return;
+      }
       this.store.error.set('');
       void this.store.api
         .get<Application>('/applications/' + id)
@@ -152,7 +170,16 @@ export class ApplicationDetail {
           }
         })
         .catch((error) => {
-          if (!cancelled) this.store.reportError(error);
+          if (!cancelled) {
+            const status = (error as HttpErrorResponse).status;
+            this.loadError.set(
+              status === 403
+                ? 'Você não tem permissão para acessar esta candidatura.'
+                : status === 404
+                  ? 'Candidatura não encontrada.'
+                  : 'Não foi possível carregar a candidatura. Tente novamente.',
+            );
+          }
         })
         .finally(() => {
           if (!cancelled) this.loading.set(false);

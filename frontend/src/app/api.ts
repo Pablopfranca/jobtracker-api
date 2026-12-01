@@ -56,6 +56,24 @@ export interface Summary {
   finalApplications: number;
 }
 
+export interface ApplicationHistory {
+  id: number;
+  previousStageId: number | null;
+  previousStageName: string | null;
+  newStageId: number;
+  newStageName: string;
+  changedBy: string;
+  notes: string | null;
+  changedAt: string;
+}
+
+export interface ApplicationNote {
+  id: number;
+  content: string;
+  author: string;
+  createdAt: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class Api {
   private readonly http = inject(HttpClient);

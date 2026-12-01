@@ -1,0 +1,137 @@
+<section class="detail-panel" aria-labelledby="history-title">
+  <h2 id="history-title">Linha do tempo</h2>
+  @if (historyLoading()) {
+    <p role="status">Carregando linha do tempo…</p>
+  } @else if (historyError()) {
+    <p class="error" role="alert">{{ historyError() }}</p>
+    <button type="button" (click)="loadHistory()">Tentar novamente</button>
+  } @else {
+    <ol class="timeline">
+      @for (event of history(); track event.id) {
+        <li>
+          <p>
+            <strong>{{ event.previousStageName ?? 'Sem etapa anterior' }}</strong>
+            →
+            <strong>{{ event.newStageName }}</strong>
+          </p>
+          <p class="muted">
+            {{ event.changedBy }} ·
+            <time [attr.datetime]="event.changedAt">
+              {{ event.changedAt | date: 'dd/MM/yyyy HH:mm' }}
+            </time>
+          </p>
+          @if (event.notes) {
+            <p class="preserve-lines">{{ event.notes }}</p>
+          }
+        </li>
+      } @empty {
+        <li>Nenhuma alteração registrada.</li>
+      }
+    </ol>
+  }
+</section>
+
+<section class="detail-panel" aria-labelledby="notes-title" [attr.aria-busy]="pending()">
+  <h2 id="notes-title">Observações</h2>
+  @if (notesLoading()) {
+    <p role="status">Carregando observações…</p>
+  } @else if (notesError()) {
+    <p class="error" role="alert">{{ notesError() }}</p>
+    <button type="button" (click)="loadNotes()">Tentar novamente</button>
+  } @else {
+    <form #newNote="ngForm" (ngSubmit)="saveNote(newNote)">
+      <label>
+        Nova observação
+        <textarea
+          name="content"
+          [(ngModel)]="draft"
+          required
+          rows="4"
+          [disabled]="pending()"
+        ></textarea>
+      </label>
+      <button class="primary" [disabled]="pending() || newNote.invalid || !draft.trim()">
+        {{
+          pending() && editingId() === null && deletingId() === null
+            ? 'Adicionando…'
+            : 'Adicionar observação'
+        }}
+      </button>
+    </form>
+    <ul class="note-list">
+      @for (note of notes(); track note.id) {
+        <li>
+          <p class="muted">
+            {{ note.author }} ·
+            <time [attr.datetime]="note.createdAt">
+              {{ note.createdAt | date: 'dd/MM/yyyy HH:mm' }}
+            </time>
+          </p>
+          @if (editingId() === note.id) {
+            <form #editNote="ngForm" (ngSubmit)="saveNote(editNote, note.id)">
+              <label>
+                Editar observação
+                <textarea
+                  name="content"
+                  [(ngModel)]="editContent"
+                  required
+                  rows="4"
+                  [disabled]="pending()"
+                ></textarea>
+              </label>
+              <div class="actions">
+                <button
+                  class="primary"
+                  [disabled]="pending() || editNote.invalid || !editContent.trim()"
+                >
+                  {{ pending() ? 'Salvando…' : 'Salvar observação' }}
+                </button>
+                <button type="button" (click)="editingId.set(null)" [disabled]="pending()">
+                  Cancelar edição
+                </button>
+              </div>
+            </form>
+          } @else {
+            <p class="preserve-lines">{{ note.content }}</p>
+            <div class="actions">
+              <button type="button" (click)="startEditing(note)" [disabled]="pending()">
+                Editar observação
+              </button>
+              <button
+                type="button"
+                class="danger"
+                (click)="deletingId.set(note.id)"
+                [disabled]="pending()"
+              >
+                Excluir observação
+              </button>
+            </div>
+          }
+          @if (deletingId() === note.id) {
+            <div role="group" aria-label="Confirmar exclusão da observação">
+              <p>Excluir esta observação permanentemente?</p>
+              <div class="actions">
+                <button
+                  type="button"
+                  class="danger"
+                  (click)="deleteNote(note.id)"
+                  [disabled]="pending()"
+                >
+                  {{ pending() ? 'Excluindo…' : 'Confirmar exclusão' }}
+                </button>
+                <button type="button" (click)="deletingId.set(null)" [disabled]="pending()">
+                  Cancelar exclusão
+                </button>
+              </div>
+            </div>
+          }
+        </li>
+      } @empty {
+        <li>Nenhuma observação registrada. Adicione a primeira observação.</li>
+      }
+    </ul>
+  }
+  @if (mutationError()) {
+    <p class="error" role="alert">{{ mutationError() }}</p>
+  }
+</section>

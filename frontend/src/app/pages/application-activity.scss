@@ -1,0 +1,25 @@
+:host {
+  display: block;
+}
+.timeline {
+  padding-left: 24px;
+}
+.timeline li {
+  border-left: 2px solid #dce3ee;
+  padding: 0 0 16px 20px;
+}
+.note-list {
+  list-style: none;
+  padding: 0;
+  margin: 24px 0 0;
+}
+.note-list li {
+  border-top: 1px solid #dce3ee;
+  padding: 16px 0;
+}
+p {
+  overflow-wrap: anywhere;
+}
+.actions {
+  flex-wrap: wrap;
+}
