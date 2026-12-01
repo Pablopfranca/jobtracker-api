@@ -50,6 +50,9 @@ export interface Application {
   jobUrl: string | null;
   description: string | null;
 }
+export interface MessageResponse {
+  message: string;
+}
 export interface Summary {
   totalApplications: number;
   activeApplications: number;
@@ -92,6 +95,32 @@ export class Api {
     sessionStorage.setItem('jobtracker.session', JSON.stringify(updated));
     this.session.set(updated);
   }
+  async updateName(name: string) {
+    const session = this.session();
+    if (!session) return;
+    const user = await this.put<ProfileUser>('/auth/me/name', { name });
+    if (this.session()?.token !== session.token) return;
+    const updated = { ...session, name: user.name };
+    sessionStorage.setItem('jobtracker.session', JSON.stringify(updated));
+    this.session.set(updated);
+  }
+  requestPasswordReset(email: string) {
+    return this.post<MessageResponse>('/auth/password-reset/request', { email });
+  }
+  confirmPasswordReset(token: string, newPassword: string) {
+    return this.post<MessageResponse>('/auth/password-reset/confirm', {
+      token,
+      newPassword,
+    });
+  }
+  requestEmailChange(email: string) {
+    return this.post<MessageResponse>('/auth/me/email/request', { email });
+  }
+  async confirmEmailChange(token: string) {
+    const user = await this.post<ProfileUser>('/auth/me/email/confirm', { token });
+    this.logout();
+    return user;
+  }
   get<T>(path: string) {
     return firstValueFrom(this.http.get<T>(`/api${path}`));
   }
@@ -112,7 +141,14 @@ export class Api {
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
   const api = inject(Api);
   const isApi = request.url.startsWith('/api/');
-  const isAuth = request.url === '/api/auth/login' || request.url === '/api/auth/register';
+  const publicAuthUrls = new Set([
+    '/api/auth/login',
+    '/api/auth/register',
+    '/api/auth/password-reset/request',
+    '/api/auth/password-reset/confirm',
+    '/api/auth/me/email/confirm',
+  ]);
+  const isAuth = publicAuthUrls.has(request.url);
   const token = api.session()?.token;
   return next(
     isApi && !isAuth && token

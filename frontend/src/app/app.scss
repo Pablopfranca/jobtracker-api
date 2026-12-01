@@ -27,13 +27,13 @@
   align-items: center;
   gap: 20px;
   padding: 0 32px;
-  border-bottom: 1px solid #dce3ee;
-  background: white;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
 }
 
 .brand strong {
   font-size: 24px;
-  color: #2257bc;
+  color: var(--color-primary);
 }
 
 .brand span {
@@ -72,8 +72,8 @@
   height: calc(100dvh - var(--header-height));
   overflow-y: auto;
   padding: 28px 16px;
-  border-right: 1px solid #dce3ee;
-  background: white;
+  border-right: 1px solid var(--color-border);
+  background: var(--color-surface);
 }
 
 .sidebar[hidden] {
@@ -82,7 +82,7 @@
 
 .sidebar-heading {
   margin: 0 12px 16px;
-  color: #64748b;
+  color: var(--color-muted);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 1px;
@@ -97,7 +97,7 @@
   box-sizing: border-box;
   padding: 12px;
   border-radius: 8px;
-  color: #52627a;
+  color: var(--color-text-soft);
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
@@ -105,7 +105,7 @@
 
 .sidebar a:hover {
   background: #f4f7fb;
-  color: #2257bc;
+  color: var(--color-primary);
 }
 
 .sidebar a.active {

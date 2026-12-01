@@ -1,11 +1,18 @@
 package com.jobtracker;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jobtracker.service.TestEmailSender;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.util.Base64;
@@ -16,10 +23,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.SpyBean;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mail.MailSendException;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -27,6 +37,164 @@ class ApiRegressionTests {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper mapper;
     @Autowired JdbcTemplate jdbc;
+    @SpyBean TestEmailSender emailSender;
+
+    @Test
+    void passwordResetRequestsStayGenericAndPerAccountLimitDoesNotEnumerateUsers()
+            throws Exception {
+        emailSender.clear();
+        String registeredEmail = UUID.randomUUID() + "@example.com";
+        register(registeredEmail);
+
+        for (int index = 0; index < 5; index++) {
+            requestPasswordResetFrom(registeredEmail, "198.51.100." + (index + 1))
+                    .andExpect(status().isOk());
+        }
+        String registeredResponse =
+                requestPasswordResetFrom(registeredEmail, "198.51.100.20")
+                        .andExpect(status().isOk())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        String unknownResponse =
+                requestPasswordResetFrom(UUID.randomUUID() + "@example.com", "198.51.100.21")
+                        .andExpect(status().isOk())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+
+        assertEquals(registeredResponse, unknownResponse);
+        assertEquals(5, emailSender.getSentEmails().size());
+    }
+
+    @Test
+    void rateLimitsInvalidAccountConfirmationAttemptsBySource() throws Exception {
+        String remoteAddress = "203.0.113." + (1 + new java.util.Random().nextInt(254));
+        for (int attempt = 0; attempt < 15; attempt++) {
+            mvc.perform(
+                            post("/api/auth/password-reset/confirm")
+                                    .with(remoteAddress(remoteAddress))
+                                    .contentType(MediaType.APPLICATION_JSON)
+                                    .content(
+                                            mapper.writeValueAsBytes(
+                                                    Map.of(
+                                                            "token",
+                                                            "invalid-token",
+                                                            "newPassword",
+                                                            "Password123!"))))
+                    .andExpect(status().isBadRequest());
+        }
+        mvc.perform(
+                        post("/api/auth/password-reset/confirm")
+                                .with(remoteAddress(remoteAddress))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(
+                                        mapper.writeValueAsBytes(
+                                                Map.of(
+                                                        "token",
+                                                        "invalid-token",
+                                                        "newPassword",
+                                                        "Password123!"))))
+                .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    void failedRecoveryEmailKeepsGenericResponseAndInvalidatesUnsentToken() throws Exception {
+        emailSender.clear();
+        String email = UUID.randomUUID() + "@example.com";
+        register(email);
+        doThrow(new MailSendException("SMTP unavailable"))
+                .when(emailSender)
+                .send(eq(email), anyString(), anyString());
+
+        String response =
+                requestPasswordResetFrom(email, "192.0.2.55")
+                        .andExpect(status().isOk())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        String unknownResponse =
+                requestPasswordResetFrom(UUID.randomUUID() + "@example.com", "192.0.2.56")
+                        .andExpect(status().isOk())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+
+        assertEquals(response, unknownResponse);
+        assertEquals(
+                1,
+                jdbc.queryForObject(
+                        "select count(*) from password_reset_tokens t join users u "
+                                + "on t.user_id = u.id where u.email = ? and t.used_at is not null",
+                        Integer.class,
+                        email));
+        verify(emailSender, times(3)).send(eq(email), anyString(), anyString());
+        reset(emailSender);
+    }
+
+    @Test
+    void maintainsNamePasswordResetAndVerifiedEmailChange() throws Exception {
+        emailSender.clear();
+        String email = UUID.randomUUID() + "@example.com";
+        String token = register(email);
+
+        JsonNode named =
+                request(put("/api/auth/me/name"), token, Map.of("name", "Nome Atualizado"), 200);
+        assertEquals("Nome Atualizado", named.get("name").asText());
+
+        request(post("/api/auth/password-reset/request"), null, Map.of("email", email), 200);
+        String resetToken =
+                emailSender
+                        .getSentEmails()
+                        .get(emailSender.getSentEmails().size() - 1)
+                        .text()
+                        .replaceFirst("^.*token=", "");
+        request(
+                post("/api/auth/password-reset/confirm"),
+                null,
+                Map.of("token", resetToken, "newPassword", "NovaSenha123!"),
+                200);
+        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnauthorized());
+        request(
+                post("/api/auth/login"),
+                null,
+                Map.of("email", email, "password", "NovaSenha123!"),
+                200);
+        request(
+                post("/api/auth/password-reset/confirm"),
+                null,
+                Map.of("token", resetToken, "newPassword", "OutraSenha123!"),
+                400);
+
+        String newEmail = UUID.randomUUID() + "@example.com";
+        String activeToken =
+                request(
+                                post("/api/auth/login"),
+                                null,
+                                Map.of("email", email, "password", "NovaSenha123!"),
+                                200)
+                        .get("token")
+                        .asText();
+        request(post("/api/auth/me/email/request"), activeToken, Map.of("email", newEmail), 200);
+        assertEquals(
+                email, request(get("/api/auth/me"), activeToken, null, 200).get("email").asText());
+        String emailToken =
+                emailSender
+                        .getSentEmails()
+                        .get(emailSender.getSentEmails().size() - 1)
+                        .text()
+                        .replaceFirst("^.*token=", "");
+        JsonNode changed =
+                request(post("/api/auth/me/email/confirm"), null, Map.of("token", emailToken), 200);
+        assertEquals(newEmail, changed.get("email").asText());
+        request(
+                post("/api/auth/login"),
+                null,
+                Map.of("email", newEmail, "password", "NovaSenha123!"),
+                200);
+        request(post("/api/auth/me/email/confirm"), null, Map.of("token", emailToken), 400);
+    }
 
     @Test
     void returnsClearUnauthorizedResponsesForInvalidCredentialsAndTokens() throws Exception {
@@ -410,6 +578,22 @@ class ApiRegressionTests {
                         201)
                 .get("token")
                 .asText();
+    }
+
+    private org.springframework.test.web.servlet.ResultActions requestPasswordResetFrom(
+            String email, String remoteAddress) throws Exception {
+        return mvc.perform(
+                post("/api/auth/password-reset/request")
+                        .with(remoteAddress(remoteAddress))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsBytes(Map.of("email", email))));
+    }
+
+    private RequestPostProcessor remoteAddress(String remoteAddress) {
+        return request -> {
+            request.setRemoteAddr(remoteAddress);
+            return request;
+        };
     }
 
     private JsonNode request(

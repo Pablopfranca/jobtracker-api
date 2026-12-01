@@ -35,6 +35,11 @@ public class SecurityConfig {
                                         .requestMatchers(
                                                 "/api/auth/login",
                                                 "/api/auth/register",
+                                                "/api/auth/password-reset/**",
+                                                "/api/auth/password/reset/**",
+                                                "/api/auth/forgot-password/**",
+                                                "/api/auth/me/email/confirm",
+                                                "/api/auth/me/email/change-confirm",
                                                 "/swagger-ui/**",
                                                 "/swagger-ui.html",
                                                 "/v3/api-docs/**",

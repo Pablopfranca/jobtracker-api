@@ -35,8 +35,8 @@
 }
 
 .review-card {
-  border: 1px solid #dce3ee;
-  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
   padding: 20px;
 }
 

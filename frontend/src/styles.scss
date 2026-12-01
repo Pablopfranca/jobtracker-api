@@ -1,7 +1,24 @@
+:root {
+  color-scheme: light;
+  --color-ink: #17243b;
+  --color-muted: #64748b;
+  --color-text-soft: #52627a;
+  --color-primary: #2257bc;
+  --color-primary-hover: #19499f;
+  --color-border: #dce3ee;
+  --color-border-soft: #e7edf5;
+  --color-surface: #fff;
+  --color-page: #f4f7fb;
+  --color-danger: #aa2d45;
+  --radius-control: 9px;
+  --radius-surface: 14px;
+  --shadow-card: 0 2px 6px #17243b08;
+}
+
 body {
   margin: 0;
-  background: #f4f7fb;
-  color: #17243b;
+  background: var(--color-page);
+  color: var(--color-ink);
   font-family: Inter, 'Segoe UI', sans-serif;
 }
 fieldset {
@@ -205,6 +222,12 @@ button:hover:enabled,
 .error {
   background: #fff1f2;
   color: #9f1239;
+  padding: 16px;
+  border-radius: 8px;
+}
+.success {
+  background: #effaf3;
+  color: #166534;
   padding: 16px;
   border-radius: 8px;
 }
@@ -671,5 +694,224 @@ section:not(.list-panel) .list-pagination {
   }
   .auth {
     margin-top: 24px;
+  }
+}
+
+body {
+  min-width: 320px;
+  line-height: 1.5;
+}
+
+h1 {
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+
+h2,
+h3 {
+  line-height: 1.4;
+}
+
+.heading {
+  margin-bottom: 24px;
+}
+
+.heading h1 {
+  margin: 4px 0 0;
+}
+
+.eyebrow {
+  margin: 0 0 8px;
+  letter-spacing: 1.5px;
+}
+
+section,
+.stats article {
+  margin-top: 0;
+}
+
+.stats {
+  margin-bottom: 24px;
+}
+
+.stats article {
+  margin-bottom: 0;
+  box-shadow: var(--shadow-card);
+}
+
+.stats strong {
+  margin-top: 8px;
+  font-size: clamp(28px, 3vw, 34px);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+label {
+  line-height: 1.4;
+}
+
+input,
+select,
+textarea {
+  border-color: var(--color-border);
+  border-radius: var(--radius-control);
+}
+
+input,
+select {
+  min-height: 44px;
+  padding: 10px 12px;
+}
+
+textarea {
+  min-height: 96px;
+  padding: 11px 12px;
+}
+
+input:hover:enabled,
+select:hover:enabled,
+textarea:hover:enabled {
+  border-color: #9aafcd;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  border-color: #4779d2;
+  outline: 0;
+  box-shadow: 0 0 0 3px #3b73d51f;
+}
+
+button,
+.button-link {
+  box-sizing: border-box;
+  min-height: 44px;
+  border-color: var(--color-border);
+  border-radius: var(--radius-control);
+  padding: 10px 16px;
+  line-height: 1.35;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+}
+
+button:hover:enabled,
+.button-link:hover {
+  border-color: #9aafcd;
+  background-color: #f8faff;
+  filter: none;
+}
+
+button.primary:hover:enabled {
+  border-color: var(--color-primary-hover);
+  background-color: var(--color-primary-hover);
+}
+
+.row-actions button,
+.row-actions a {
+  min-height: 40px;
+  padding: 8px 10px;
+}
+
+.error,
+.notice {
+  border: 1px solid #f3c7d0;
+  border-radius: var(--radius-control);
+  line-height: 1.5;
+}
+
+.notice {
+  border-color: #b7e4c7;
+}
+
+dialog {
+  overflow: auto;
+  border-radius: var(--radius-surface);
+}
+
+.list-panel {
+  box-shadow: var(--shadow-card);
+}
+
+.list-hint {
+  white-space: normal;
+}
+
+.list-toolbar button,
+.page-navigation button {
+  min-height: 44px;
+}
+
+.detail-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 16px;
+}
+
+.detail-form-wide {
+  grid-column: 1 / -1;
+}
+
+@container workspace (max-width: 760px) {
+  .data-table .row-actions > * {
+    flex: 1 1 auto;
+    min-width: 72px;
+    min-height: 44px;
+  }
+}
+
+@container workspace (max-width: 600px) {
+  .heading > .actions {
+    width: 100%;
+  }
+
+  .heading > .actions > button,
+  .heading > .actions > a,
+  .modal-actions > button,
+  .modal-actions > a {
+    flex: 1 1 auto;
+  }
+
+  .modal-actions {
+    width: 100%;
+  }
+
+  .detail-form-grid,
+  .record-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .detail-form-wide {
+    grid-column: auto;
+  }
+
+  .record-details {
+    gap: 4px;
+  }
+
+  .record-details dd {
+    margin-bottom: 12px;
+  }
+
+  .auth {
+    margin-top: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
   }
 }

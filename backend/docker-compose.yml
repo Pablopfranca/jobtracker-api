@@ -13,12 +13,20 @@ services:
       JWT_SECRET: ${JWT_SECRET:-jobtracker-development-secret-key-change-this-before-production-123456}
       SUPERADMIN_EMAIL: ${SUPERADMIN_EMAIL:-admin@jobtracker.local}
       SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:-Admin123!}
+      EMAIL_PROVIDER: smtp
+      EMAIL_FROM: ${EMAIL_FROM:-JobTracker <no-reply@jobtracker.local>}
+      SPRING_MAIL_HOST: mailpit
+      SPRING_MAIL_PORT: 1025
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: "false"
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: "false"
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75.0
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:
       postgres:
         condition: service_healthy
+      mailpit:
+        condition: service_started
     mem_limit: 768m
     stop_grace_period: 30s
     security_opt:
@@ -43,6 +51,13 @@ services:
       timeout: 5s
       retries: 10
       start_period: 10s
+  mailpit:
+    image: axllent/mailpit:v1.27
+    container_name: jobtracker-mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
 volumes:
   jobtracker_data:
     name: jobtracker_data

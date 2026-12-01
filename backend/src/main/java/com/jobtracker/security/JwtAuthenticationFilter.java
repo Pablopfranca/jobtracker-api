@@ -1,5 +1,6 @@
 package com.jobtracker.security;
 
+import com.jobtracker.repository.UserRepository;
 import com.jobtracker.service.CustomUserDetailsService;
 import com.jobtracker.service.JwtService;
 import jakarta.servlet.*;
@@ -15,10 +16,13 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtService jwt;
     private final CustomUserDetailsService users;
+    private final UserRepository userRepository;
 
-    public JwtAuthenticationFilter(JwtService jwt, CustomUserDetailsService users) {
+    public JwtAuthenticationFilter(
+            JwtService jwt, CustomUserDetailsService users, UserRepository userRepository) {
         this.jwt = jwt;
         this.users = users;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -32,11 +36,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             String token = header.substring(7);
             if (jwt.isValid(token)) {
                 String email = jwt.extractEmail(token);
-                UserDetails details = users.loadUserByUsername(email);
-                var auth =
-                        new UsernamePasswordAuthenticationToken(
-                                details, null, details.getAuthorities());
-                SecurityContextHolder.getContext().setAuthentication(auth);
+                var user = userRepository.findByEmailIgnoreCase(email);
+                if (user.isPresent() && jwt.isValidForUser(token, user.get())) {
+                    UserDetails details = users.loadUserByUsername(email);
+                    var auth =
+                            new UsernamePasswordAuthenticationToken(
+                                    details, null, details.getAuthorities());
+                    SecurityContextHolder.getContext().setAuthentication(auth);
+                }
             }
         }
         chain.doFilter(request, response);
