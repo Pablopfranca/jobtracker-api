@@ -52,33 +52,6 @@ button.danger,
 .preserve-lines {
   white-space: pre-wrap;
 }
-:host {
-  display: block;
-}
-header {
-  background: #fff;
-  border-bottom: 1px solid #dce3ee;
-  padding: 22px max(24px, calc((100% - 1120px) / 2));
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 20px;
-}
-header strong {
-  font-size: 24px;
-  color: #2257bc;
-}
-header span {
-  display: block;
-  font-size: 13px;
-  color: #64748b;
-  margin-top: 4px;
-}
-main {
-  max-width: 1120px;
-  margin: 40px auto;
-  padding: 0 24px;
-}
 h1 {
   font-size: clamp(26px, 4vw, 36px);
   margin: 6px 0 24px;
@@ -239,26 +212,9 @@ button:hover:enabled,
   outline: 3px solid #93b4f4;
   outline-offset: 2px;
 }
-nav {
-  display: flex;
-  gap: 8px;
-  padding: 12px max(24px, calc((100% - 1120px) / 2));
-  background: #fff;
-  border-bottom: 1px solid #dce3ee;
-}
 a {
   color: #2257bc;
   text-underline-offset: 3px;
-}
-nav a {
-  padding: 10px 16px;
-  border-radius: 7px;
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: none;
-}
-nav a.active {
-  background: #eaf0fc;
 }
 .registration {
   max-width: 560px;
@@ -413,7 +369,7 @@ section:not(.list-panel) .list-pagination {
 .page-navigation button:disabled {
   cursor: default;
 }
-@media (max-width: 600px) {
+@container workspace (max-width: 600px) {
   .list-toolbar {
     padding: 0 20px 20px;
   }
@@ -615,7 +571,7 @@ section:not(.list-panel) .list-pagination {
   margin: 8px auto 20px;
   max-width: 360px;
 }
-@media (max-width: 760px) {
+@container workspace (max-width: 760px) {
   .list-heading {
     padding: 20px;
     align-items: flex-start;
@@ -671,7 +627,7 @@ section:not(.list-panel) .list-pagination {
     padding: 28px 0;
   }
 }
-@media (max-width: 380px) {
+@container workspace (max-width: 380px) {
   .data-table td {
     grid-template-columns: 95px minmax(0, 1fr);
     gap: 8px;
@@ -680,7 +636,7 @@ section:not(.list-panel) .list-pagination {
     display: none;
   }
 }
-@media (max-width: 600px) {
+@container workspace (max-width: 600px) {
   .heading {
     align-items: flex-start;
     flex-direction: column;
@@ -690,19 +646,13 @@ section:not(.list-panel) .list-pagination {
     flex-direction: row;
     align-items: center;
   }
-  nav {
-    flex-wrap: wrap;
-  }
 }
-@media (max-width: 850px) {
+@container workspace (max-width: 850px) {
   .application-form {
     grid-template-columns: 1fr 1fr;
   }
 }
-@media (max-width: 600px) {
-  header {
-    flex-wrap: wrap;
-  }
+@container workspace (max-width: 600px) {
   .stats,
   .setup,
   .application-form {

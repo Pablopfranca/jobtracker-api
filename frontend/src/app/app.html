@@ -1,88 +1,188 @@
-<header>
-  <div>
-    <strong>JobTracker</strong>
-    <span>Seu próximo passo começa aqui.</span>
-  </div>
+<div
+  class="app-shell"
+  [class.authenticated]="!!store.api.session()"
+  [class.sidebar-collapsed]="!sidebarOpen()"
+>
+  <header class="app-header">
+    @if (store.api.session()) {
+      <button
+        #menuToggle
+        type="button"
+        class="menu-toggle"
+        aria-controls="main-navigation"
+        [attr.aria-expanded]="sidebarOpen()"
+        [attr.aria-label]="sidebarOpen() ? 'Ocultar menu lateral' : 'Mostrar menu lateral'"
+        [title]="sidebarOpen() ? 'Ocultar menu lateral' : 'Mostrar menu lateral'"
+        (click)="sidebarOpen.set(!sidebarOpen())"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          aria-hidden="true"
+        >
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <path d="M9 4v16" />
+          <path [attr.d]="sidebarOpen() ? 'm16 9-3 3 3 3' : 'm14 9 3 3-3 3'" />
+        </svg>
+      </button>
+    }
+    <div class="brand">
+      <strong>JobTracker</strong>
+      <span>Seu próximo passo começa aqui.</span>
+    </div>
+    @if (store.api.session()) {
+      <app-profile-menu />
+    }
+  </header>
   @if (store.api.session()) {
-    <app-profile-menu />
-  }
-</header>
-@if (store.api.session()) {
-  <nav aria-label="Navegação principal">
-    <a
-      routerLink="/"
-      routerLinkActive="active"
-      [routerLinkActiveOptions]="{ exact: true }"
-      ariaCurrentWhenActive="page"
+    @if (mobile() && sidebarOpen()) {
+      <button
+        type="button"
+        class="sidebar-backdrop"
+        aria-label="Fechar menu lateral"
+        (click)="closeMobileSidebar()"
+      ></button>
+    }
+    <nav
+      id="main-navigation"
+      class="sidebar"
+      aria-label="Navegação principal"
+      [hidden]="!sidebarOpen()"
     >
-      Candidaturas
-    </a>
-    <a routerLink="/empresas" routerLinkActive="active" ariaCurrentWhenActive="page">Empresas</a>
-    <a routerLink="/etapas" routerLinkActive="active" ariaCurrentWhenActive="page">Etapas</a>
-    @if (store.api.session()?.role === 'SUPER_ADMIN') {
+      <p class="sidebar-heading">Área de trabalho</p>
       <a
-        routerLink="/admin/empresas-pendentes"
+        routerLink="/"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        ariaCurrentWhenActive="page"
+        (click)="navigate()"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          aria-hidden="true"
+        >
+          <rect x="3" y="6" width="18" height="15" rx="2" />
+          <path d="M8 6V3h8v3M3 12h18M10 12v3h4v-3" />
+        </svg>
+        Candidaturas
+      </a>
+      <a
+        routerLink="/empresas"
         routerLinkActive="active"
         ariaCurrentWhenActive="page"
+        (click)="navigate()"
       >
-        Moderação
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          aria-hidden="true"
+        >
+          <path d="M3 21h18M5 21V3h14v18M9 7h2m2 0h2M9 11h2m2 0h2M10 21v-6h4v6" />
+        </svg>
+        Empresas
       </a>
-    }
-  </nav>
-}
-<main>
-  @if (store.error()) {
-    <p class="error" role="alert">{{ store.error() }}</p>
+      <a
+        routerLink="/etapas"
+        routerLinkActive="active"
+        ariaCurrentWhenActive="page"
+        (click)="navigate()"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          aria-hidden="true"
+        >
+          <circle cx="5" cy="6" r="2" />
+          <circle cx="5" cy="18" r="2" />
+          <path d="M5 8v8M11 6h9M11 12h6M11 18h9" />
+        </svg>
+        Etapas
+      </a>
+      @if (store.api.session()?.role === 'SUPER_ADMIN') {
+        <a
+          routerLink="/admin/empresas-pendentes"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          (click)="navigate()"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.7"
+            aria-hidden="true"
+          >
+            <path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z" />
+            <path d="m8 12 3 3 5-6" />
+          </svg>
+          Moderação
+        </a>
+      }
+    </nav>
   }
-  @if (!store.api.session()) {
-    <section class="auth">
-      <p class="eyebrow">ACOMPANHE SUA JORNADA</p>
-      <h1>{{ store.register ? 'Crie sua conta' : 'Bem-vindo de volta' }}</h1>
-      <p>Organize empresas, etapas e candidaturas em um só lugar.</p>
-      <form #auth="ngForm" (ngSubmit)="store.login()">
-        @if (store.register) {
+  <main class="app-content" [inert]="!!store.api.session() && mobile() && sidebarOpen()">
+    @if (store.error()) {
+      <p class="error" role="alert">{{ store.error() }}</p>
+    }
+    @if (!store.api.session()) {
+      <section class="auth">
+        <p class="eyebrow">ACOMPANHE SUA JORNADA</p>
+        <h1>{{ store.register ? 'Crie sua conta' : 'Bem-vindo de volta' }}</h1>
+        <p>Organize empresas, etapas e candidaturas em um só lugar.</p>
+        <form #auth="ngForm" (ngSubmit)="store.login()">
+          @if (store.register) {
+            <label>
+              Nome
+              <input
+                name="name"
+                [(ngModel)]="store.credentials.name"
+                required
+                maxlength="120"
+                autocomplete="name"
+              />
+            </label>
+          }
           <label>
-            Nome
+            E-mail
             <input
-              name="name"
-              [(ngModel)]="store.credentials.name"
+              name="email"
+              type="email"
+              [(ngModel)]="store.credentials.email"
               required
-              maxlength="120"
-              autocomplete="name"
+              email
+              autocomplete="email"
             />
           </label>
-        }
-        <label>
-          E-mail
-          <input
-            name="email"
-            type="email"
-            [(ngModel)]="store.credentials.email"
-            required
-            email
-            autocomplete="email"
-          />
-        </label>
-        <label>
-          Senha
-          <input
-            name="password"
-            type="password"
-            [(ngModel)]="store.credentials.password"
-            required
-            [minlength]="store.register ? 8 : 1"
-            [autocomplete]="store.register ? 'new-password' : 'current-password'"
-          />
-        </label>
-        <button class="primary" [disabled]="auth.invalid || store.busy()">
-          {{ store.busy() ? 'Aguarde…' : store.register ? 'Criar conta' : 'Entrar' }}
+          <label>
+            Senha
+            <input
+              name="password"
+              type="password"
+              [(ngModel)]="store.credentials.password"
+              required
+              [minlength]="store.register ? 8 : 1"
+              [autocomplete]="store.register ? 'new-password' : 'current-password'"
+            />
+          </label>
+          <button class="primary" [disabled]="auth.invalid || store.busy()">
+            {{ store.busy() ? 'Aguarde…' : store.register ? 'Criar conta' : 'Entrar' }}
+          </button>
+        </form>
+        <button class="link" (click)="store.register = !store.register" [disabled]="store.busy()">
+          {{ store.register ? 'Já tenho uma conta' : 'Quero me cadastrar' }}
         </button>
-      </form>
-      <button class="link" (click)="store.register = !store.register" [disabled]="store.busy()">
-        {{ store.register ? 'Já tenho uma conta' : 'Quero me cadastrar' }}
-      </button>
-    </section>
-  } @else {
-    <router-outlet />
-  }
-</main>
+      </section>
+    } @else {
+      <router-outlet />
+    }
+  </main>
+</div>
