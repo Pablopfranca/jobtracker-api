@@ -4,9 +4,12 @@ import { RouterLink } from '@angular/router';
 import { Company } from '../api';
 import { DeleteDialog } from '../shared/delete-dialog';
 import { TrackerStore } from '../tracker.store';
+import { ListPagination, ListToolbar } from '../shared/list-controls';
+import { ListState } from '../shared/list-state';
+import { approvalFilter, companySearchText, companySorts } from '../shared/company-list';
 
 @Component({
-  imports: [FormsModule, RouterLink, DeleteDialog],
+  imports: [FormsModule, RouterLink, DeleteDialog, ListToolbar, ListPagination],
   template: `
     <div class="heading">
       <div>
@@ -30,6 +33,7 @@ import { TrackerStore } from '../tracker.store';
           <p>Consulte as empresas que você pode vincular às suas candidaturas.</p>
         </div>
       </div>
+      <app-list-toolbar [list]="listing" />
       <table class="data-table">
         <caption class="sr-only">Empresas disponíveis e situação da aprovação</caption>
         <thead>
@@ -40,7 +44,7 @@ import { TrackerStore } from '../tracker.store';
           </tr>
         </thead>
         <tbody>
-          @for (company of store.companies(); track company.id) {
+          @for (company of listing.rows(); track company.id) {
             <tr>
               <td data-label="Empresa">
                 <div class="item-identity">
@@ -103,17 +107,29 @@ import { TrackerStore } from '../tracker.store';
                 <div class="empty-state">
                   <span class="empty-symbol" aria-hidden="true">▦</span>
                   <h3>
-                    {{ store.busy() ? 'Carregando empresas…' : 'Nenhuma empresa por aqui ainda' }}
+                    {{
+                      store.busy()
+                        ? 'Carregando empresas…'
+                        : listing.hasFilters()
+                          ? 'Nenhuma empresa encontrada'
+                          : 'Nenhuma empresa por aqui ainda'
+                    }}
                   </h3>
                   <p>
                     {{
                       store.busy()
                         ? 'Aguarde enquanto buscamos seus dados.'
-                        : 'Cadastre uma empresa para começar a organizar suas oportunidades.'
+                        : listing.hasFilters()
+                          ? 'Altere a busca ou os filtros para encontrar empresas.'
+                          : 'Cadastre uma empresa para começar a organizar suas oportunidades.'
                     }}
                   </p>
                   @if (!store.busy()) {
-                    <button (click)="open()">Cadastrar empresa</button>
+                    @if (listing.hasFilters()) {
+                      <button (click)="listing.clearFilters()">Limpar busca e filtros</button>
+                    } @else {
+                      <button (click)="open()">Cadastrar empresa</button>
+                    }
                   }
                 </div>
               </td>
@@ -121,6 +137,7 @@ import { TrackerStore } from '../tracker.store';
           }
         </tbody>
       </table>
+      <app-list-pagination [list]="listing" />
     </section>
     <app-delete-dialog #deletion />
     <dialog #companyDialog aria-labelledby="company-title" (cancel)="cancel($event)">
@@ -177,6 +194,28 @@ import { TrackerStore } from '../tracker.store';
 })
 export class Companies {
   readonly store = inject(TrackerStore);
+  readonly listing = new ListState<Company>(() => this.store.companies(), {
+    label: 'empresas',
+    searchText: companySearchText,
+    sorts: companySorts,
+    filters: () => [
+      approvalFilter,
+      {
+        key: 'ownership',
+        label: 'Cadastro',
+        allLabel: 'Todos os cadastros',
+        options: [
+          { value: 'mine', label: 'Cadastradas por mim' },
+          { value: 'others', label: 'Cadastradas por outros usuários' },
+        ],
+      },
+    ],
+    matches: (company, filters) =>
+      (!filters['status'] || company.approvalStatus === filters['status']) &&
+      (!filters['ownership'] ||
+        (company.createdById === this.store.api.session()?.userId) ===
+          (filters['ownership'] === 'mine')),
+  });
   @ViewChild('companyDialog', { static: true }) dialog!: ElementRef<HTMLDialogElement>;
   @ViewChild('form', { static: true }) form!: NgForm;
   company = { name: '', cnpj: '', website: '', description: '' };

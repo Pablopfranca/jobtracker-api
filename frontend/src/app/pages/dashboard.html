@@ -37,8 +37,8 @@
       </h2>
       <p>Acompanhe suas oportunidades e atualize a etapa de cada processo.</p>
     </div>
-    <span class="list-hint">Mais recentes primeiro</span>
   </div>
+  <app-list-toolbar [list]="listing" />
   <table class="data-table">
     <caption class="sr-only">Suas candidaturas, empresas, datas e etapas atuais</caption>
     <thead>
@@ -51,7 +51,7 @@
       </tr>
     </thead>
     <tbody>
-      @for (a of store.applications(); track a.id) {
+      @for (a of listing.rows(); track a.id) {
         <tr>
           <td data-label="Vaga">
             <div class="item-identity">
@@ -117,18 +117,28 @@
               <span class="empty-symbol" aria-hidden="true">↗</span>
               <h3>
                 {{
-                  store.busy() ? 'Carregando candidaturas…' : 'Sua próxima oportunidade começa aqui'
+                  store.busy()
+                    ? 'Carregando candidaturas…'
+                    : listing.hasFilters()
+                      ? 'Nenhuma candidatura encontrada'
+                      : 'Sua próxima oportunidade começa aqui'
                 }}
               </h3>
               <p>
                 {{
                   store.busy()
                     ? 'Aguarde enquanto buscamos seus dados.'
-                    : 'Cadastre sua primeira candidatura para acompanhar cada etapa do processo.'
+                    : listing.hasFilters()
+                      ? 'Altere a busca ou os filtros para encontrar candidaturas.'
+                      : 'Cadastre sua primeira candidatura para acompanhar cada etapa do processo.'
                 }}
               </p>
               @if (!store.busy()) {
-                <button (click)="open()">Cadastrar candidatura</button>
+                @if (listing.hasFilters()) {
+                  <button (click)="listing.clearFilters()">Limpar busca e filtros</button>
+                } @else {
+                  <button (click)="open()">Cadastrar candidatura</button>
+                }
               }
             </div>
           </td>
@@ -136,6 +146,7 @@
       }
     </tbody>
   </table>
+  <app-list-pagination [list]="listing" />
 </section>
 <app-delete-dialog #deletion />
 <dialog #applicationDialog aria-labelledby="application-title" (cancel)="cancel($event)">

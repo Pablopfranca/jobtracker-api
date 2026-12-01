@@ -347,6 +347,87 @@ body:has(dialog[open]) {
   font-size: 12px;
   white-space: nowrap;
 }
+.list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 16px;
+  padding: 0 24px 24px;
+}
+section:not(.list-panel) .list-toolbar {
+  padding: 0 0 24px;
+}
+.list-toolbar label {
+  flex: 1 1 160px;
+  min-width: 0;
+  margin: 0;
+}
+.list-toolbar .list-search {
+  flex: 2 1 240px;
+}
+.list-toolbar button {
+  min-height: 42px;
+}
+.list-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px;
+  border-top: 1px solid #e7edf5;
+  color: #52627a;
+  font-size: 13px;
+}
+section:not(.list-panel) .list-pagination {
+  padding: 20px 0 0;
+  margin-top: 20px;
+}
+.list-pagination p {
+  margin: 0;
+}
+.list-pagination .page-size {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.page-size select {
+  width: auto;
+}
+.page-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.page-navigation button {
+  min-height: 40px;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+.page-navigation button:disabled {
+  cursor: default;
+}
+@media (max-width: 600px) {
+  .list-toolbar {
+    padding: 0 20px 20px;
+  }
+  .list-toolbar label {
+    flex-basis: 100%;
+  }
+  .list-pagination {
+    padding: 20px;
+  }
+  .page-navigation {
+    width: 100%;
+    justify-content: center;
+  }
+}
 .data-table {
   width: 100%;
   border-collapse: collapse;

@@ -2,9 +2,12 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Api, Company } from '../api';
+import { ListPagination, ListToolbar } from '../shared/list-controls';
+import { ListState, compareText } from '../shared/list-state';
+import { approvalFilter, companySearchText, companySorts } from '../shared/company-list';
 
 @Component({
-  imports: [FormsModule],
+  imports: [FormsModule, ListToolbar, ListPagination],
   template: `
     <div class="heading">
       <div>
@@ -29,13 +32,23 @@ import { Api, Company } from '../api';
         </div>
         <span class="count-badge">{{ pending().length }}</span>
       </div>
+      <app-list-toolbar
+        [list]="pendingListing"
+        [disabled]="reviewingId() !== null || rejectingId() !== null"
+      />
       @if (loading() && pending().length === 0) {
         <p role="status">Carregando cadastros…</p>
-      } @else if (pending().length === 0) {
-        <p class="empty-state">Não há cadastros pendentes para analisar.</p>
+      } @else if (pendingListing.total() === 0) {
+        <p class="empty-state">
+          {{
+            pendingListing.hasFilters()
+              ? 'Nenhum cadastro encontrado. Altere a busca ou os filtros.'
+              : 'Não há cadastros pendentes para analisar.'
+          }}
+        </p>
       } @else {
         <div class="review-list">
-          @for (company of pending(); track company.id) {
+          @for (company of pendingListing.rows(); track company.id) {
             <article class="review-card">
               <div class="company-heading">
                 <div>
@@ -145,12 +158,17 @@ import { Api, Company } from '../api';
           }
         </div>
       }
+      <app-list-pagination
+        [list]="pendingListing"
+        [disabled]="reviewingId() !== null || rejectingId() !== null"
+      />
     </section>
     <section aria-labelledby="reviewed-heading">
       <h2 id="reviewed-heading">Cadastros já analisados</h2>
-      @if (reviewed().length) {
+      <app-list-toolbar [list]="reviewedListing" />
+      @if (reviewedListing.total()) {
         <ul class="reviewed-list">
-          @for (company of reviewed(); track company.id) {
+          @for (company of reviewedListing.rows(); track company.id) {
             <li>
               <span>
                 <strong>{{ company.name }}</strong>
@@ -167,8 +185,15 @@ import { Api, Company } from '../api';
           }
         </ul>
       } @else {
-        <p class="muted">Ainda não há cadastros analisados.</p>
+        <p class="muted">
+          {{
+            reviewedListing.hasFilters()
+              ? 'Nenhum cadastro encontrado. Altere a busca ou os filtros.'
+              : 'Ainda não há cadastros analisados.'
+          }}
+        </p>
       }
+      <app-list-pagination [list]="reviewedListing" />
     </section>
   `,
   styleUrl: './admin-companies.scss',
@@ -186,6 +211,53 @@ export class AdminCompanies {
   readonly reviewed = computed(() =>
     this.allCompanies().filter((company) => company.approvalStatus !== 'PENDING'),
   );
+  readonly pendingListing = new ListState<Company>(() => this.pending(), {
+    label: 'cadastros pendentes',
+    searchText: companySearchText,
+    sorts: companySorts,
+    filters: () => [
+      this.authorFilter(this.pending()),
+      {
+        key: 'cnpj',
+        label: 'CNPJ',
+        allLabel: 'Todos os cadastros',
+        options: [
+          { value: 'with', label: 'Com CNPJ' },
+          { value: 'without', label: 'Sem CNPJ' },
+        ],
+      },
+    ],
+    matches: (company, filters) =>
+      (!filters['author'] || String(company.createdById) === filters['author']) &&
+      (!filters['cnpj'] || !!company.cnpj?.trim() === (filters['cnpj'] === 'with')),
+  });
+  readonly reviewedListing = new ListState<Company>(() => this.reviewed(), {
+    label: 'cadastros analisados',
+    searchText: companySearchText,
+    sorts: companySorts,
+    filters: () => [
+      {
+        ...approvalFilter,
+        options: approvalFilter.options.filter((option) => option.value !== 'PENDING'),
+      },
+      this.authorFilter(this.reviewed()),
+    ],
+    matches: (company, filters) =>
+      (!filters['status'] || company.approvalStatus === filters['status']) &&
+      (!filters['author'] || String(company.createdById) === filters['author']),
+  });
+
+  private authorFilter(companies: Company[]) {
+    return {
+      key: 'author',
+      label: 'Cadastrada por',
+      allLabel: 'Todos os responsáveis',
+      options: Array.from(
+        new Map(companies.map((company) => [String(company.createdById), company.createdByName])),
+        ([value, label]) => ({ value, label }),
+      ).sort((a, b) => compareText(a.label, b.label)),
+    };
+  }
 
   constructor() {
     void this.load();

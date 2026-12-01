@@ -43,6 +43,7 @@ export interface Application {
   companyName: string;
   stageName: string;
   stageId: number;
+  finalStage: boolean;
   appliedAt: string;
   companyId: number;
   salary: number | null;

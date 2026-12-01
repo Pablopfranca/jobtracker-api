@@ -6,9 +6,11 @@ import { TrackerStore } from '../tracker.store';
 import { Select } from '../shared/select';
 import { DeleteDialog } from '../shared/delete-dialog';
 import { Application } from '../api';
+import { ListPagination, ListToolbar } from '../shared/list-controls';
+import { ListState, compareText } from '../shared/list-state';
 
 @Component({
-  imports: [FormsModule, RouterLink, DatePipe, Select, DeleteDialog],
+  imports: [FormsModule, RouterLink, DatePipe, Select, DeleteDialog, ListToolbar, ListPagination],
   templateUrl: './dashboard.html',
 })
 export class Dashboard {
@@ -19,6 +21,83 @@ export class Dashboard {
   readonly stageOptions = computed(() =>
     this.store.stages().map((stage) => ({ value: stage.id, label: stage.name })),
   );
+  readonly listing = new ListState<Application>(() => this.store.applications(), {
+    label: 'candidaturas',
+    searchText: (a) =>
+      `${a.id} ${a.jobTitle} ${a.companyName} ${a.stageName} ${a.description ?? ''}`,
+    filters: () => [
+      {
+        key: 'stage',
+        label: 'Etapa',
+        allLabel: 'Todas as etapas',
+        options: Array.from(
+          new Map([
+            ...this.store.stages().map((s) => [String(s.id), s.name] as const),
+            ...this.store.applications().map((a) => [String(a.stageId), a.stageName] as const),
+          ]),
+          ([value, label]) => ({ value, label }),
+        ),
+      },
+      {
+        key: 'company',
+        label: 'Empresa',
+        allLabel: 'Todas as empresas',
+        options: Array.from(
+          new Map(this.store.applications().map((a) => [String(a.companyId), a.companyName])),
+          ([value, label]) => ({ value, label }),
+        ).sort((a, b) => compareText(a.label, b.label)),
+      },
+      {
+        key: 'status',
+        label: 'Situação',
+        allLabel: 'Todas as situações',
+        options: [
+          { value: 'active', label: 'Em andamento' },
+          { value: 'final', label: 'Finalizadas' },
+        ],
+      },
+    ],
+    matches: (a, filters) =>
+      (!filters['stage'] || String(a.stageId) === filters['stage']) &&
+      (!filters['company'] || String(a.companyId) === filters['company']) &&
+      (!filters['status'] || a.finalStage === (filters['status'] === 'final')),
+    sorts: [
+      { value: 'newest', label: 'Cadastro mais recente', compare: (a, b) => b.id - a.id },
+      { value: 'oldest', label: 'Cadastro mais antigo', compare: (a, b) => a.id - b.id },
+      {
+        value: 'stage',
+        label: 'Etapa: ordem do processo',
+        compare: (a, b) =>
+          this.stagePosition(a.stageId) - this.stagePosition(b.stageId) ||
+          compareText(a.stageName, b.stageName) ||
+          b.id - a.id,
+      },
+      {
+        value: 'applied-desc',
+        label: 'Data da candidatura: mais recente',
+        compare: (a, b) => compareText(b.appliedAt, a.appliedAt) || b.id - a.id,
+      },
+      {
+        value: 'applied-asc',
+        label: 'Data da candidatura: mais antiga',
+        compare: (a, b) => compareText(a.appliedAt, b.appliedAt) || a.id - b.id,
+      },
+      {
+        value: 'title',
+        label: 'Vaga: A–Z',
+        compare: (a, b) => compareText(a.jobTitle, b.jobTitle) || b.id - a.id,
+      },
+      {
+        value: 'company',
+        label: 'Empresa: A–Z',
+        compare: (a, b) => compareText(a.companyName, b.companyName) || b.id - a.id,
+      },
+    ],
+  });
+  private stagePosition(id: number) {
+    const index = this.store.stages().findIndex((stage) => stage.id === id);
+    return index < 0 ? this.store.stages().length : index;
+  }
   optionsFor(application: Application) {
     const options = this.stageOptions();
     return options.some((s) => s.value === application.stageId)

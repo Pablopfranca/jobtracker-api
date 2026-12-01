@@ -4,9 +4,11 @@ import { RouterLink } from '@angular/router';
 import { Stage } from '../api';
 import { DeleteDialog } from '../shared/delete-dialog';
 import { TrackerStore } from '../tracker.store';
+import { ListPagination, ListToolbar } from '../shared/list-controls';
+import { ListState, compareText } from '../shared/list-state';
 
 @Component({
-  imports: [FormsModule, RouterLink, DeleteDialog],
+  imports: [FormsModule, RouterLink, DeleteDialog, ListToolbar, ListPagination],
   template: `
     <div class="heading">
       <div>
@@ -29,10 +31,13 @@ import { TrackerStore } from '../tracker.store';
           <p id="reorder-help">
             Arraste as etapas para reordenar. Etapas finais ficam no fim e podem ser reordenadas
             entre si. A ordem é salva automaticamente.
+            @if (listing.sort() !== 'process') {
+              Para arrastar, selecione a ordenação "Ordem do processo".
+            }
           </p>
         </div>
-        <span class="list-hint">Ordem do processo</span>
       </div>
+      <app-list-toolbar [list]="listing" [disabled]="store.busy()" />
       <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {{ reorderStatus() }}
       </p>
@@ -47,9 +52,9 @@ import { TrackerStore } from '../tracker.store';
           </tr>
         </thead>
         <tbody>
-          @for (stage of store.stages(); track stage.id; let index = $index) {
+          @for (stage of listing.rows(); track stage.id) {
             <tr
-              [draggable]="!store.busy()"
+              [draggable]="canDrag()"
               [class.stage-dragging]="draggedId() === stage.id"
               [class.stage-drop-target]="dropTargetId() === stage.id"
               (dragstart)="startDrag($event, stage)"
@@ -59,8 +64,12 @@ import { TrackerStore } from '../tracker.store';
             >
               <td data-label="Ordem">
                 <div class="stage-order">
-                  <span class="drag-grip" aria-hidden="true">⠿</span>
-                  <span class="order-number">{{ (index + 1).toString().padStart(2, '0') }}</span>
+                  @if (canDrag()) {
+                    <span class="drag-grip" aria-hidden="true">⠿</span>
+                  }
+                  <span class="order-number">
+                    {{ processPosition(stage).toString().padStart(2, '0') }}
+                  </span>
                 </div>
               </td>
               <td data-label="Etapa">
@@ -109,17 +118,29 @@ import { TrackerStore } from '../tracker.store';
                 <div class="empty-state">
                   <span class="empty-symbol" aria-hidden="true">≡</span>
                   <h3>
-                    {{ store.busy() ? 'Carregando etapas…' : 'Organize seu processo seletivo' }}
+                    {{
+                      store.busy()
+                        ? 'Carregando etapas…'
+                        : listing.hasFilters()
+                          ? 'Nenhuma etapa encontrada'
+                          : 'Organize seu processo seletivo'
+                    }}
                   </h3>
                   <p>
                     {{
                       store.busy()
                         ? 'Aguarde enquanto buscamos seus dados.'
-                        : 'Crie sua primeira etapa para acompanhar o progresso das candidaturas.'
+                        : listing.hasFilters()
+                          ? 'Altere a busca ou os filtros para encontrar etapas.'
+                          : 'Crie sua primeira etapa para acompanhar o progresso das candidaturas.'
                     }}
                   </p>
                   @if (!store.busy()) {
-                    <button (click)="open()">Cadastrar etapa</button>
+                    @if (listing.hasFilters()) {
+                      <button (click)="listing.clearFilters()">Limpar busca e filtros</button>
+                    } @else {
+                      <button (click)="open()">Cadastrar etapa</button>
+                    }
                   }
                 </div>
               </td>
@@ -127,6 +148,7 @@ import { TrackerStore } from '../tracker.store';
           }
         </tbody>
       </table>
+      <app-list-pagination [list]="listing" [disabled]="store.busy()" />
     </section>
     <app-delete-dialog #deletion />
     <dialog #stageDialog aria-labelledby="stage-title" (cancel)="cancel($event)">
@@ -192,6 +214,52 @@ import { TrackerStore } from '../tracker.store';
 })
 export class Stages {
   readonly store = inject(TrackerStore);
+  readonly listing = new ListState<Stage>(() => this.store.stages(), {
+    label: 'etapas',
+    searchText: (stage) => `${stage.name} ${stage.isFinal ? 'Etapa final' : 'Em andamento'}`,
+    filters: () => [
+      {
+        key: 'type',
+        label: 'Tipo',
+        allLabel: 'Todos os tipos',
+        options: [
+          { value: 'active', label: 'Em andamento' },
+          { value: 'final', label: 'Etapas finais' },
+        ],
+      },
+    ],
+    matches: (stage, filters) =>
+      !filters['type'] || stage.isFinal === (filters['type'] === 'final'),
+    sorts: [
+      {
+        value: 'process',
+        label: 'Ordem do processo',
+        compare: (a, b) => Number(a.isFinal) - Number(b.isFinal) || a.position - b.position,
+      },
+      {
+        value: 'name',
+        label: 'Nome: A–Z',
+        compare: (a, b) =>
+          Number(a.isFinal) - Number(b.isFinal) || compareText(a.name, b.name) || a.id - b.id,
+      },
+      {
+        value: 'name-desc',
+        label: 'Nome: Z–A',
+        compare: (a, b) =>
+          Number(a.isFinal) - Number(b.isFinal) || compareText(b.name, a.name) || a.id - b.id,
+      },
+      {
+        value: 'newest',
+        label: 'Cadastro mais recente',
+        compare: (a, b) => Number(a.isFinal) - Number(b.isFinal) || b.id - a.id,
+      },
+      {
+        value: 'oldest',
+        label: 'Cadastro mais antigo',
+        compare: (a, b) => Number(a.isFinal) - Number(b.isFinal) || a.id - b.id,
+      },
+    ],
+  });
   readonly draggedId = signal<number | null>(null);
   readonly dropTargetId = signal<number | null>(null);
   readonly reorderStatus = signal('');
@@ -199,8 +267,14 @@ export class Stages {
   @ViewChild('form', { static: true }) form!: NgForm;
   stage = { name: '', color: '#2563eb', isFinal: false, position: 0 };
   editingId: number | null = null;
+  processPosition(stage: Stage) {
+    return this.store.stages().findIndex((item) => item.id === stage.id) + 1;
+  }
+  canDrag() {
+    return !this.store.busy() && this.listing.sort() === 'process';
+  }
   startDrag(event: DragEvent, stage: Stage) {
-    if (this.store.busy() || (event.target as HTMLElement).closest('button, a')) {
+    if (!this.canDrag() || (event.target as HTMLElement).closest('button, a')) {
       event.preventDefault();
       return;
     }
@@ -230,7 +304,7 @@ export class Stages {
     this.dropTargetId.set(null);
   }
   private dragSource(target: Stage) {
-    if (this.store.busy()) return undefined;
+    if (!this.canDrag()) return undefined;
     return this.store
       .stages()
       .find(
