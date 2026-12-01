@@ -1,4 +1,4 @@
-import { Component, ElementRef, ViewChild, inject } from '@angular/core';
+import { Component, ElementRef, ViewChild, inject, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Stage } from '../api';
@@ -26,10 +26,17 @@ import { TrackerStore } from '../tracker.store';
             <span class="count-badge">{{ store.stages().length }}</span>
           </h2>
           <p>As etapas definem o caminho das suas candidaturas, do início à conclusão.</p>
+          <p id="reorder-help">
+            Arraste as etapas para reordenar. Etapas finais ficam no fim e podem ser reordenadas
+            entre si. A ordem é salva automaticamente.
+          </p>
         </div>
         <span class="list-hint">Ordem do processo</span>
       </div>
-      <table class="data-table">
+      <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {{ reorderStatus() }}
+      </p>
+      <table class="data-table" aria-describedby="reorder-help">
         <caption class="sr-only">Etapas na ordem do processo e tipo de cada etapa</caption>
         <thead>
           <tr>
@@ -41,9 +48,20 @@ import { TrackerStore } from '../tracker.store';
         </thead>
         <tbody>
           @for (stage of store.stages(); track stage.id; let index = $index) {
-            <tr>
+            <tr
+              [draggable]="!store.busy()"
+              [class.stage-dragging]="draggedId() === stage.id"
+              [class.stage-drop-target]="dropTargetId() === stage.id"
+              (dragstart)="startDrag($event, stage)"
+              (dragover)="dragOver($event, stage)"
+              (drop)="drop($event, stage)"
+              (dragend)="endDrag()"
+            >
               <td data-label="Ordem">
-                <span class="order-number">{{ (index + 1).toString().padStart(2, '0') }}</span>
+                <div class="stage-order">
+                  <span class="drag-grip" aria-hidden="true">⠿</span>
+                  <span class="order-number">{{ (index + 1).toString().padStart(2, '0') }}</span>
+                </div>
               </td>
               <td data-label="Etapa">
                 <div class="item-identity">
@@ -152,13 +170,86 @@ import { TrackerStore } from '../tracker.store';
       </form>
     </dialog>
   `,
+  styles: `
+    .stage-order {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .drag-grip {
+      color: #52627a;
+      font-size: 24px;
+      cursor: grab;
+    }
+    .stage-dragging {
+      opacity: 0.5;
+    }
+    .stage-drop-target {
+      outline: 2px solid #2257bc;
+      outline-offset: -2px;
+    }
+  `,
 })
 export class Stages {
   readonly store = inject(TrackerStore);
+  readonly draggedId = signal<number | null>(null);
+  readonly dropTargetId = signal<number | null>(null);
+  readonly reorderStatus = signal('');
   @ViewChild('stageDialog', { static: true }) dialog!: ElementRef<HTMLDialogElement>;
   @ViewChild('form', { static: true }) form!: NgForm;
   stage = { name: '', color: '#2563eb', isFinal: false, position: 0 };
   editingId: number | null = null;
+  startDrag(event: DragEvent, stage: Stage) {
+    if (this.store.busy() || (event.target as HTMLElement).closest('button, a')) {
+      event.preventDefault();
+      return;
+    }
+    this.draggedId.set(stage.id);
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', String(stage.id));
+    }
+  }
+  dragOver(event: DragEvent, target: Stage) {
+    if (!this.dragSource(target)) {
+      this.dropTargetId.set(null);
+      return;
+    }
+    event.preventDefault();
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+    this.dropTargetId.set(target.id);
+  }
+  drop(event: DragEvent, target: Stage) {
+    event.preventDefault();
+    const stage = this.dragSource(target);
+    this.endDrag();
+    if (stage) void this.reorder(stage, target);
+  }
+  endDrag() {
+    this.draggedId.set(null);
+    this.dropTargetId.set(null);
+  }
+  private dragSource(target: Stage) {
+    if (this.store.busy()) return undefined;
+    return this.store
+      .stages()
+      .find(
+        (stage) =>
+          stage.id === this.draggedId() &&
+          stage.id !== target.id &&
+          stage.isFinal === target.isFinal,
+      );
+  }
+  private async reorder(stage: Stage, target: Stage) {
+    this.reorderStatus.set('Salvando ordem das etapas…');
+    await this.store.reorderStage(stage.id, target.id);
+    if (this.store.error()) {
+      this.reorderStatus.set('Não foi possível salvar a ordem. ' + this.store.error());
+      return;
+    }
+    const index = this.store.stages().findIndex((item) => item.id === stage.id);
+    this.reorderStatus.set(`${stage.name} movida para a posição ${index + 1}. Ordem salva.`);
+  }
   open(record?: Stage) {
     this.store.error.set('');
     this.editingId = record?.id ?? null;

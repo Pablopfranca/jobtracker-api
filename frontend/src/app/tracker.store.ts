@@ -53,7 +53,11 @@ export class TrackerStore {
     ]);
     this.applications.set(applications);
     this.companies.set(companies);
-    this.stages.set(stages.filter((s) => s.isActive));
+    this.stages.set(
+      stages
+        .filter((s) => s.isActive)
+        .sort((a, b) => Number(a.isFinal) - Number(b.isFinal) || a.position - b.position),
+    );
     this.summary.set(summary);
   }
   login() {
@@ -73,6 +77,19 @@ export class TrackerStore {
   }
   refresh() {
     void this.run(() => this.load());
+  }
+  async reorderStage(stageId: number, targetId: number) {
+    if (this.busy() || stageId === targetId) return;
+    const stages = [...this.stages()];
+    const from = stages.findIndex((stage) => stage.id === stageId);
+    const to = stages.findIndex((stage) => stage.id === targetId);
+    if (from < 0 || to < 0 || stages[from].isFinal !== stages[to].isFinal) return;
+    const [stage] = stages.splice(from, 1);
+    stages.splice(to, 0, stage);
+    await this.run(async () => {
+      await this.api.patch('/stages/reorder', { stageIds: stages.map((stage) => stage.id) });
+      this.stages.set(stages.map((stage, position) => ({ ...stage, position })));
+    });
   }
   move(id: number, stageId: string) {
     void this.run(async () => {
