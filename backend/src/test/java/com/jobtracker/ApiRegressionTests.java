@@ -28,6 +28,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.MailSendException;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
@@ -668,6 +669,21 @@ class ApiRegressionTests {
         request(delete(path), token, null, 204);
         request(put(path + "/notes/" + remainingNote), token, Map.of("content", "Hidden"), 404);
         request(delete(path + "/notes/" + remainingNote), token, null, 404);
+    }
+
+    private ResultActions requestPasswordResetFrom(String email, String address) throws Exception {
+        return mvc.perform(
+                post("/api/auth/password-reset/request")
+                        .with(remoteAddress(address))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mapper.writeValueAsBytes(Map.of("email", email))));
+    }
+
+    private RequestPostProcessor remoteAddress(String address) {
+        return request -> {
+            request.setRemoteAddr(address);
+            return request;
+        };
     }
 
     private JsonNode request(
