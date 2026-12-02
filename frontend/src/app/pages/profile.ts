@@ -1,0 +1,169 @@
+import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { FormsModule, NgForm } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { TrackerStore } from '../tracker.store';
+
+@Component({
+  imports: [FormsModule, RouterLink],
+  templateUrl: './profile.html',
+  styleUrl: './profile.scss',
+})
+export class Profile {
+  readonly store = inject(TrackerStore);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly loading = signal(false);
+  readonly ready = signal(false);
+  readonly loadError = signal('');
+  readonly saving = signal(false);
+  readonly reading = signal(false);
+  readonly success = signal('');
+  readonly imageError = signal('');
+  readonly draft = signal<string | null>(null);
+  readonly busy = computed(
+    () => this.loading() || this.saving() || this.reading() || this.store.busy(),
+  );
+  nameDraft = '';
+  emailDraft = '';
+
+  constructor() {
+    void this.load();
+  }
+
+  private isCurrent(token: string | undefined) {
+    return !this.destroyRef.destroyed && !!token && this.store.api.session()?.token === token;
+  }
+
+  async load() {
+    if (this.loading()) return;
+    const token = this.store.api.session()?.token;
+    if (!token) return;
+    this.loading.set(true);
+    this.loadError.set('');
+    this.store.error.set('');
+    try {
+      await this.store.api.refreshProfile();
+      if (!this.isCurrent(token)) return;
+      this.nameDraft = this.store.api.session()!.name;
+      this.draft.set(this.store.api.session()!.profileImage);
+      this.ready.set(true);
+    } catch {
+      if (this.isCurrent(token))
+        this.loadError.set('Não foi possível carregar seu perfil. Tente novamente.');
+    } finally {
+      this.loading.set(false);
+    }
+  }
+
+  async saveName(form: NgForm) {
+    const name = this.nameDraft.trim();
+    const token = this.store.api.session()?.token;
+    if (this.busy() || form.invalid || !name || name === this.store.api.session()?.name) return;
+    await this.save(async () => {
+      await this.store.api.updateName(name);
+      if (!this.isCurrent(token)) return '';
+      this.nameDraft = this.store.api.session()?.name ?? name;
+      form.resetForm({ name: this.nameDraft });
+      return 'Nome atualizado com sucesso.';
+    });
+  }
+
+  async requestEmailChange(form: NgForm) {
+    const email = this.emailDraft.trim();
+    const token = this.store.api.session()?.token;
+    if (this.busy() || form.invalid || !email) return;
+    await this.save(async () => {
+      const response = await this.store.api.requestEmailChange(email);
+      if (!this.isCurrent(token)) return '';
+      this.emailDraft = '';
+      form.resetForm({ email: '' });
+      return response.message;
+    });
+  }
+
+  async selectImage(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file || this.busy()) return;
+    input.value = '';
+    this.imageError.set('');
+    this.success.set('');
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+      this.imageError.set('Selecione uma imagem PNG, JPEG ou WebP.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      this.imageError.set('A imagem deve ter no máximo 5 MB.');
+      return;
+    }
+    const token = this.store.api.session()?.token;
+    this.reading.set(true);
+    const url = URL.createObjectURL(file);
+    try {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      if (!this.isCurrent(token)) return;
+      const canvas = document.createElement('canvas');
+      canvas.width = 256;
+      canvas.height = 256;
+      const context = canvas.getContext('2d');
+      if (!context) throw new Error('Canvas indisponível');
+      const size = Math.min(image.naturalWidth, image.naturalHeight);
+      context.drawImage(
+        image,
+        (image.naturalWidth - size) / 2,
+        (image.naturalHeight - size) / 2,
+        size,
+        size,
+        0,
+        0,
+        256,
+        256,
+      );
+      this.draft.set(canvas.toDataURL('image/png'));
+    } catch {
+      if (this.isCurrent(token))
+        this.imageError.set('Não foi possível abrir a imagem. Selecione outro arquivo.');
+    } finally {
+      URL.revokeObjectURL(url);
+      this.reading.set(false);
+    }
+  }
+
+  async saveImage() {
+    const image = this.draft();
+    if (
+      this.busy() ||
+      !image ||
+      this.imageError() ||
+      image === this.store.api.session()?.profileImage
+    )
+      return;
+    await this.save(async () => {
+      await this.store.api.updateProfileImage(image);
+      return 'Imagem de perfil atualizada com sucesso.';
+    });
+  }
+
+  cancelImage() {
+    if (this.busy()) return;
+    this.draft.set(this.store.api.session()?.profileImage ?? null);
+    this.imageError.set('');
+  }
+
+  private async save(action: () => Promise<string>) {
+    const token = this.store.api.session()?.token;
+    if (!this.isCurrent(token)) return;
+    this.saving.set(true);
+    this.success.set('');
+    this.store.error.set('');
+    try {
+      const message = await action();
+      if (this.isCurrent(token)) this.success.set(message);
+    } catch (error) {
+      if (this.isCurrent(token)) this.store.reportError(error);
+    } finally {
+      this.saving.set(false);
+    }
+  }
+}

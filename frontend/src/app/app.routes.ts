@@ -5,7 +5,15 @@ import { Api } from './api';
 const superAdminGuard: CanActivateFn = () =>
   inject(Api).session()?.role === 'SUPER_ADMIN' ? true : inject(Router).createUrlTree(['/']);
 
+const authenticatedGuard: CanActivateFn = () =>
+  inject(Api).session() ? true : inject(Router).createUrlTree(['/']);
+
 export const routes: Routes = [
+  {
+    path: 'perfil',
+    canActivate: [authenticatedGuard],
+    loadComponent: () => import('./pages/profile').then((m) => m.Profile),
+  },
   {
     path: 'recuperar-senha',
     loadComponent: () => import('./pages/password-request').then((m) => m.PasswordRequest),

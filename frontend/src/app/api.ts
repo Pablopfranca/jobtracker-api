@@ -104,6 +104,15 @@ export class Api {
     sessionStorage.removeItem('jobtracker.session');
     this.session.set(null);
   }
+  async refreshProfile() {
+    const session = this.session();
+    if (!session) return;
+    const user = await this.get<ProfileUser>('/auth/me');
+    if (this.session()?.token !== session.token) return;
+    const updated = { ...session, ...user, userId: user.id };
+    sessionStorage.setItem('jobtracker.session', JSON.stringify(updated));
+    this.session.set(updated);
+  }
   async updateProfileImage(image: string) {
     const session = this.session();
     if (!session) return;

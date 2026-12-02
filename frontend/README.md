@@ -16,8 +16,13 @@ O arquivo `proxy.conf.json` encaminha `/api/**` para a API. O serviço em
 `src/app/api.ts` centraliza HTTP, sessão e envio do JWT. A sessão fica no
 sessionStorage da aba e é removida ao sair ou receber HTTP 401.
 
-O ícone do usuário no canto superior direito abre as opções de editar a imagem
-de perfil e sair. O editor aceita PNG, JPEG ou WebP de até 5 MB, mostra uma prévia
+O ícone do usuário no canto superior direito oferece “Editar perfil” e “Sair”.
+“Editar perfil” abre `/perfil`, onde o usuário consulta nome, e-mail, tipo de conta
+e foto, edita o nome e a imagem e solicita a troca de e-mail. O novo endereço
+precisa ser confirmado antes de substituir o atual. Nome e foto salvos também
+atualizam o cabeçalho e a sessão da aba.
+
+O editor de imagem aceita PNG, JPEG ou WebP de até 5 MB, mostra uma prévia
 do recorte central e salva uma versão de 256 × 256 pixels vinculada à conta.
 A imagem permanece disponível nos próximos acessos.
 
