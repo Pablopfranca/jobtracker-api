@@ -139,7 +139,6 @@ import { ListState, compareText } from '../shared/list-state';
             Etapa final
           </label>
         </fieldset>
-        <p>A etapa inicial permanece na primeira posição.</p>
         <div class="actions modal-actions">
           <button type="button" (click)="close()" [disabled]="store.busy()">Cancelar</button>
           <button class="primary" [disabled]="form.invalid || store.busy()">Salvar etapa</button>
