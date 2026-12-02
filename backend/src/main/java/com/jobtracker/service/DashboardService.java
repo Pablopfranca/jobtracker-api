@@ -36,7 +36,7 @@ public class DashboardService {
         var all = apps.findByUserIdAndDeletedAtIsNullOrderByAppliedAtDesc(u.getId());
         Map<Long, Long> counts = new HashMap<>();
         all.forEach(a -> counts.merge(a.getStage().getId(), 1L, Long::sum));
-        return stages.findByUserIdAndIsActiveTrueOrderByPosition(u.getId()).stream()
+        return stages.findBySystemKeyIsNotNullAndIsActiveTrueOrderByPositionAscIdAsc().stream()
                 .map(
                         s ->
                                 Map.<String, Object>of(

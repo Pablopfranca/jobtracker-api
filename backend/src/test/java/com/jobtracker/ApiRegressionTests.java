@@ -41,6 +41,218 @@ class ApiRegressionTests {
     @SpyBean TestEmailSender emailSender;
 
     @Test
+    void sharesStagesAndRestrictsModerationToAdmin() throws Exception {
+        String token = register(UUID.randomUUID() + "@example.com");
+        String other = register(UUID.randomUUID() + "@example.com");
+        JsonNode stages = request(get("/api/stages"), token, null, 200);
+        assertEquals(6, stages.size());
+        assertEquals(stages, request(get("/api/stages"), other, null, 200));
+        String[] names = {
+            "Aguardando Resposta",
+            "Entrevista com RH",
+            "Entrevista Técnica",
+            "Teste Técnico",
+            "Envio de documentação para contratação",
+            "Encerrada"
+        };
+        for (int index = 0; index < names.length; index++) {
+            assertEquals(names[index], stages.get(index).get("name").asText());
+            assertEquals(index, stages.get(index).get("position").asInt());
+            assertEquals(index == 5, stages.get(index).get("isFinal").asBoolean());
+        }
+        long stageId = stages.get(3).get("id").asLong();
+        String adminPath = "/api/admin/stages/" + stageId;
+        var edited =
+                Map.of(
+                        "name",
+                        "Teste Técnico atualizado",
+                        "position",
+                        3,
+                        "color",
+                        "#123456",
+                        "isFinal",
+                        false);
+        request(get("/api/admin/stages"), token, null, 403);
+        request(put(adminPath), token, edited, 403);
+        mvc.perform(patch(adminPath + "/deactivate").header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden());
+        mvc.perform(patch(adminPath + "/activate").header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden());
+        request(
+                patch("/api/admin/stages/reorder"),
+                token,
+                Map.of("stageIds", java.util.List.of(stageId)),
+                403);
+        request(post("/api/stages"), token, edited, 403);
+        request(put("/api/stages/" + stageId), token, edited, 403);
+        mvc.perform(delete("/api/stages/" + stageId).header("Authorization", "Bearer " + token))
+                .andExpect(status().isForbidden());
+        request(
+                patch("/api/stages/reorder"),
+                token,
+                Map.of("stageIds", java.util.List.of(stageId)),
+                403);
+        String admin =
+                request(
+                                post("/api/auth/login"),
+                                null,
+                                Map.of("email", "admin@jobtracker.local", "password", "Admin123!"),
+                                200)
+                        .get("token")
+                        .asText();
+        JsonNode company =
+                request(post("/api/companies"), token, Map.of("name", "Shared stages test"), 201);
+        var payload =
+                new java.util.HashMap<String, Object>(
+                        Map.of(
+                                "companyId",
+                                company.get("id").asLong(),
+                                "jobTitle",
+                                "Developer",
+                                "appliedAt",
+                                "2026-12-02"));
+        JsonNode application = request(post("/api/applications"), token, payload, 201);
+        assertEquals("Aguardando Resposta", application.get("stageName").asText());
+        payload.put("stageId", stages.get(5).get("id").asLong());
+        assertEquals(
+                "Aguardando Resposta",
+                request(post("/api/applications"), token, payload, 201).get("stageName").asText());
+        String appPath = "/api/applications/" + application.get("id").asLong();
+        payload.put("stageId", stageId);
+        request(put(appPath), token, payload, 200);
+        payload.remove("stageId");
+        assertEquals(stageId, request(put(appPath), token, payload, 200).get("stageId").asLong());
+        payload.put("stageId", stageId);
+        try {
+            request(put(adminPath), admin, edited, 200);
+            assertEquals(
+                    "Teste Técnico atualizado",
+                    request(get("/api/stages/" + stageId), other, null, 200).get("name").asText());
+            mvc.perform(patch(adminPath + "/deactivate").header("Authorization", "Bearer " + admin))
+                    .andExpect(status().isNoContent());
+            assertEquals(5, request(get("/api/stages"), other, null, 200).size());
+            assertEquals(6, request(get("/api/admin/stages"), admin, null, 200).size());
+            assertEquals(
+                    "Teste Técnico atualizado",
+                    request(get(appPath), token, null, 200).get("stageName").asText());
+            request(put(appPath), token, payload, 200);
+            request(
+                    patch(
+                            "/api/applications/"
+                                    + request(post("/api/applications"), token, payload, 201)
+                                            .get("id")
+                                    + "/stage"),
+                    token,
+                    Map.of("stageId", stageId),
+                    400);
+            mvc.perform(
+                            patch("/api/admin/stages/" + stages.get(0).get("id") + "/deactivate")
+                                    .header("Authorization", "Bearer " + admin))
+                    .andExpect(status().isConflict());
+        } finally {
+            mvc.perform(patch(adminPath + "/activate").header("Authorization", "Bearer " + admin))
+                    .andExpect(status().isNoContent());
+            request(
+                    put(adminPath),
+                    admin,
+                    Map.of(
+                            "name",
+                            "Teste Técnico",
+                            "position",
+                            3,
+                            "color",
+                            "#d97706",
+                            "isFinal",
+                            false),
+                    200);
+        }
+    }
+
+    @Test
+    void adminKeepsInitialAndFinalRulesAndReordersSharedCatalog() throws Exception {
+        String admin =
+                request(
+                                post("/api/auth/login"),
+                                null,
+                                Map.of("email", "admin@jobtracker.local", "password", "Admin123!"),
+                                200)
+                        .get("token")
+                        .asText();
+        JsonNode catalog = request(get("/api/admin/stages"), admin, null, 200);
+        long initial = catalog.get(0).get("id").asLong();
+        long closed = catalog.get(5).get("id").asLong();
+        long technical = catalog.get(3).get("id").asLong();
+        request(
+                put("/api/admin/stages/" + initial),
+                admin,
+                Map.of(
+                        "name",
+                        "Aguardando Resposta",
+                        "position",
+                        0,
+                        "color",
+                        "#64748b",
+                        "isFinal",
+                        true),
+                400);
+        request(
+                put("/api/admin/stages/" + initial),
+                admin,
+                Map.of(
+                        "name",
+                        "Aguardando Resposta",
+                        "position",
+                        1,
+                        "color",
+                        "#64748b",
+                        "isFinal",
+                        false),
+                400);
+        request(
+                put("/api/admin/stages/" + closed),
+                admin,
+                Map.of("name", "Encerrada", "position", 5, "color", "#16a34a", "isFinal", false),
+                400);
+        request(
+                put("/api/admin/stages/" + technical),
+                admin,
+                Map.of("name", "Encerrada", "position", 3, "color", "#d97706", "isFinal", false),
+                409);
+        var ids = new java.util.ArrayList<Long>();
+        catalog.forEach(stage -> ids.add(stage.get("id").asLong()));
+        var invalid = new java.util.ArrayList<>(ids);
+        java.util.Collections.swap(invalid, 0, 1);
+        request(patch("/api/admin/stages/reorder"), admin, Map.of("stageIds", invalid), 400);
+        try {
+            request(
+                    put("/api/admin/stages/" + technical),
+                    admin,
+                    Map.of(
+                            "name",
+                            "Teste Técnico",
+                            "position",
+                            2,
+                            "color",
+                            "#d97706",
+                            "isFinal",
+                            false),
+                    200);
+            JsonNode reordered = request(get("/api/stages"), admin, null, 200);
+            assertEquals(technical, reordered.get(2).get("id").asLong());
+            for (int index = 0; index < reordered.size(); index++) {
+                assertEquals(index, reordered.get(index).get("position").asInt());
+            }
+        } finally {
+            mvc.perform(
+                            patch("/api/admin/stages/reorder")
+                                    .header("Authorization", "Bearer " + admin)
+                                    .contentType(MediaType.APPLICATION_JSON)
+                                    .content(mapper.writeValueAsBytes(Map.of("stageIds", ids))))
+                    .andExpect(status().isNoContent());
+        }
+    }
+
+    @Test
     void passwordResetRequestsStayGenericAndPerAccountLimitDoesNotEnumerateUsers()
             throws Exception {
         emailSender.clear();
@@ -286,29 +498,10 @@ class ApiRegressionTests {
                 "Company description",
                 request(get(companyPath), token, null, 200).get("description").asText());
 
-        JsonNode stage =
-                request(
-                        post("/api/stages"),
-                        token,
-                        Map.of(
-                                "name",
-                                "Initial",
-                                "position",
-                                0,
-                                "color",
-                                "#2563eb",
-                                "isFinal",
-                                false),
-                        201);
+        JsonNode stage = request(get("/api/stages"), token, null, 200).get(1);
         long stageId = stage.get("id").asLong();
         String stagePath = "/api/stages/" + stageId;
-        request(get(stagePath), outsider, null, 403);
-        request(
-                put(stagePath),
-                token,
-                Map.of("name", "Interview", "position", 0, "color", "#123456", "isFinal", true),
-                200);
-        assertEquals("Interview", request(get(stagePath), token, null, 200).get("name").asText());
+        request(get(stagePath), outsider, null, 200);
 
         var payload =
                 new java.util.HashMap<String, Object>(
@@ -348,19 +541,19 @@ class ApiRegressionTests {
         mvc.perform(delete(companyPath).header("Authorization", "Bearer " + token))
                 .andExpect(status().isNoContent());
         mvc.perform(delete(stagePath).header("Authorization", "Bearer " + token))
-                .andExpect(status().isNoContent());
+                .andExpect(status().isForbidden());
         request(get(companyPath), token, null, 404);
-        request(get(stagePath), token, null, 404);
+        request(get(stagePath), token, null, 200);
         request(put(companyPath), token, Map.of("name", "Deleted"), 404);
         request(
                 put(stagePath),
                 token,
                 Map.of("name", "Deleted", "position", 0, "color", "blue"),
-                404);
+                403);
         for (JsonNode visible : request(get("/api/companies"), token, null, 200)) {
             assertNotEquals(companyId, visible.get("id").asLong());
         }
-        assertEquals(0, request(get("/api/stages"), token, null, 200).size());
+        assertEquals(6, request(get("/api/stages"), token, null, 200).size());
         request(post("/api/applications"), token, payload, 404);
         // Existing applications can still be viewed and edited with their historical links.
         assertEquals(
@@ -394,17 +587,11 @@ class ApiRegressionTests {
         assertEquals(
                 1,
                 jdbc.queryForObject(
-                        "select count(*) from application_stages where id = ? and is_active = false",
-                        Integer.class,
-                        stageId));
-        assertEquals(
-                1,
-                jdbc.queryForObject(
                         "select count(*) from application_notes where application_id = ?",
                         Integer.class,
                         appId));
         assertEquals(
-                1,
+                2,
                 jdbc.queryForObject(
                         "select count(*) from application_history where application_id = ?",
                         Integer.class,
@@ -435,19 +622,9 @@ class ApiRegressionTests {
                 post("/api/stages"),
                 token,
                 Map.of("name", "", "position", -1, "color", "blue"),
-                400);
-        JsonNode stage =
-                request(
-                        post("/api/stages"),
-                        token,
-                        Map.of("name", "Applied", "position", 0, "color", "blue", "isFinal", false),
-                        201);
-        JsonNode next =
-                request(
-                        post("/api/stages"),
-                        token,
-                        Map.of("name", "Closed", "position", 1, "color", "green", "isFinal", true),
-                        201);
+                403);
+        JsonNode stage = request(get("/api/stages"), token, null, 200).get(0);
+        JsonNode next = request(get("/api/stages"), token, null, 200).get(5);
         JsonNode company =
                 request(
                         post("/api/companies"),
@@ -497,7 +674,9 @@ class ApiRegressionTests {
                         get("/api/dashboard/status-distribution")
                                 .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[1].count").value(1));
+                .andExpect(
+                        jsonPath("$[?(@.stageName == 'Encerrada')].count")
+                                .value(org.hamcrest.Matchers.contains(1)));
     }
 
     @Test
@@ -589,22 +768,7 @@ class ApiRegressionTests {
                 request(post("/api/companies"), token, Map.of("name", "Notes company"), 201)
                         .get("id")
                         .asLong();
-        long stageId =
-                request(
-                                post("/api/stages"),
-                                token,
-                                Map.of(
-                                        "name",
-                                        "Applied",
-                                        "position",
-                                        0,
-                                        "color",
-                                        "blue",
-                                        "isFinal",
-                                        false),
-                                201)
-                        .get("id")
-                        .asLong();
+        long stageId = request(get("/api/stages"), token, null, 200).get(0).get("id").asLong();
         var payload =
                 Map.of(
                         "companyId",
@@ -624,7 +788,7 @@ class ApiRegressionTests {
         assertEquals(0, request(get(path + "/notes"), token, null, 200).size());
         JsonNode history = request(get(path + "/history"), token, null, 200).get(0);
         assertTrue(history.get("previousStageName").isNull());
-        assertEquals("Applied", history.get("newStageName").asText());
+        assertEquals("Aguardando Resposta", history.get("newStageName").asText());
         assertEquals("Test User", history.get("changedBy").asText());
         assertNotNull(history.get("changedAt"));
         request(post(path + "/notes"), token, Map.of("content", "  "), 400);

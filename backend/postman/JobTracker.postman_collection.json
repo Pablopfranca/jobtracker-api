@@ -103,24 +103,63 @@
           }
         },
         {
-          "name": "Create stage",
+          "name": "Admin list stages",
           "request": {
-            "method": "POST",
+            "method": "GET",
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{token}}"
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/stages"
+          }
+        },
+        {
+          "name": "Admin update stage",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
               },
               {
                 "key": "Content-Type",
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/stages",
+            "url": "{{baseUrl}}/api/admin/stages/{{stageId}}",
             "body": {
               "mode": "raw",
-              "raw": "{\"name\":\"Inscrição realizada\",\"position\":0,\"color\":\"#64748b\",\"isFinal\":false}"
+              "raw": "{\"name\":\"Entrevista com RH\",\"position\":1,\"color\":\"#2563eb\",\"isFinal\":false}"
             }
+          }
+        },
+        {
+          "name": "Admin deactivate stage",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/stages/{{stageId}}/deactivate"
+          }
+        },
+        {
+          "name": "Admin activate stage",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/stages/{{stageId}}/activate"
           }
         }
       ]
@@ -231,7 +270,7 @@
             "url": "{{baseUrl}}/api/applications",
             "body": {
               "mode": "raw",
-              "raw": "{\"companyId\":1,\"stageId\":1,\"jobTitle\":\"Desenvolvedor Java\",\"salary\":5000,\"jobUrl\":\"https://example.com/vaga\",\"description\":\"Vaga backend\",\"appliedAt\":\"2026-11-05\"}"
+              "raw": "{\"companyId\":1,\"jobTitle\":\"Desenvolvedor Java\",\"salary\":5000,\"jobUrl\":\"https://example.com/vaga\",\"description\":\"Vaga backend\",\"appliedAt\":\"2026-11-05\"}"
             }
           }
         },

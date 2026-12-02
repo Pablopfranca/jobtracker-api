@@ -36,7 +36,7 @@ npm ci
 npm start
 ```
 
-Abra `http://localhost:4200`. Cadastre uma conta ou faça login. A interface permite consultar o dashboard, cadastrar empresas e etapas e criar e mover candidaturas.
+Abra `http://localhost:4200`. Cadastre uma conta ou faça login. A interface permite consultar o dashboard, cadastrar empresas e criar e editar candidaturas. As etapas são compartilhadas e administradas pelo superadmin em `/admin/etapas`.
 
 O proxy em `frontend/proxy.conf.json` encaminha `/api/**` para `http://127.0.0.1:8080`, sem mudanças de CORS ou segurança na API. Altere o destino se executar o backend em outra porta.
 

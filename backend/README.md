@@ -7,7 +7,7 @@ API REST para registrar e acompanhar candidaturas de emprego. Backend em Java 21
 - Cadastro e login com JWT.
 - Perfil `USER` e `SUPER_ADMIN`.
 - Empresas colaborativas com moderação (`PENDING`, `APPROVED`, `REJECTED`).
-- Etapas personalizadas por usuário.
+- Catálogo compartilhado de etapas, administrado pelo superadmin.
 - CRUD de candidaturas e movimentação de etapa.
 - Histórico de movimentações e observações.
 - Dashboard com resumo e distribuição por etapa.
@@ -76,6 +76,32 @@ Por padrão, o sistema cria automaticamente:
 
 Altere `SUPERADMIN_EMAIL`, `SUPERADMIN_PASSWORD` e `JWT_SECRET` em ambientes reais. Nunca use os valores padrão em produção.
 
+## Etapas compartilhadas
+
+A migração Flyway V6 cria um catálogo único para todos os usuários, independente
+do cadastro de contas. As seis etapas iniciais são:
+
+1. Aguardando Resposta
+2. Entrevista com RH
+3. Entrevista Técnica
+4. Teste Técnico
+5. Envio de documentação para contratação
+6. Encerrada (etapa final)
+
+Toda nova candidatura começa em **Aguardando Resposta**, mesmo se `stageId` for
+enviado no POST. A etapa pode ser alterada depois da criação. No PUT, omitir
+`stageId` preserva a etapa atual.
+
+Somente `SUPER_ADMIN` pode editar, ordenar, desativar ou reativar etapas pelos
+endpoints `/api/admin/stages`. A tela administrativa fica em `/admin/etapas`.
+Usuários comuns consultam as etapas ativas para editar suas candidaturas e não
+podem cadastrar nem administrar etapas. A etapa inicial não pode ser desativada,
+movida da primeira posição ou marcada como final. Encerrada permanece final.
+
+Na atualização de bancos existentes, cópias das etapas padrão são consolidadas,
+inclusive nos vínculos das candidaturas e do histórico. Etapas personalizadas
+antigas ficam inativas e fora do catálogo, mantendo os vínculos históricos.
+
 ## Autenticação
 
 1. `POST /api/auth/register`
@@ -114,10 +140,8 @@ A alteração de e-mail mantém o endereço atual até a confirmação. O proved
 1. Faça login como superadmin e guarde o token.
 2. Cadastre um usuário em `/api/auth/register`.
 3. Faça login como usuário.
-4. Crie uma etapa em `POST /api/stages`:
-```json
-{"name":"Inscrição realizada","position":0,"color":"#64748b","isFinal":false}
-```
+4. Consulte as etapas compartilhadas em `GET /api/stages`; o cadastro de etapas
+por usuários não está disponível.
 5. Crie uma empresa em `POST /api/companies`:
 ```json
 {"name":"Empresa Exemplo","cnpj":"12345678000199","website":"https://example.com","description":"Empresa de demonstração"}
@@ -129,7 +153,6 @@ A alteração de e-mail mantém o endereço atual até a confirmação. O proved
 ```json
 {
   "companyId": 1,
-  "stageId": 1,
   "jobTitle": "Desenvolvedor Java",
   "salary": 5000.00,
   "jobUrl": "https://example.com/vaga",
@@ -158,10 +181,8 @@ A alteração de e-mail mantém o endereço atual até a confirmação. O proved
 - `POST /api/auth/me/email/request`
 - `/api/companies` (GET, POST)
 - `/api/companies/{id}` (GET, PUT, DELETE)
-- `/api/stages` (GET, POST)
-- `/api/stages/{id}` (PUT)
-- `/api/stages/{id}/deactivate` (PATCH)
-- `/api/stages/reorder` (PATCH)
+- `/api/stages` (GET)
+- `/api/stages/{id}` (GET)
 - `/api/applications` (GET, POST)
 - `/api/applications/{id}` (GET, PUT, DELETE)
 - `/api/applications/{id}/stage` (PATCH)
@@ -171,6 +192,11 @@ A alteração de e-mail mantém o endereço atual até a confirmação. O proved
 - `/api/dashboard/status-distribution`
 
 ### Somente SUPER_ADMIN
+- `GET /api/admin/stages`
+- `PUT /api/admin/stages/{id}`
+- `PATCH /api/admin/stages/reorder`
+- `PATCH /api/admin/stages/{id}/deactivate`
+- `PATCH /api/admin/stages/{id}/activate`
 - `GET /api/admin/companies`
 - `GET /api/admin/companies/pending`
 - `PATCH /api/admin/companies/{id}/approve`
@@ -180,7 +206,7 @@ A alteração de e-mail mantém o endereço atual até a confirmação. O proved
 
 - A lista de candidaturas está pronta para receber filtros/paginação em uma próxima iteração; nesta entrega retorna a lista do usuário.
 - A normalização de nome e CNPJ evita duplicatas já aprovadas, mas não substitui uma rotina robusta de deduplicação/fuzzy matching.
-- As etapas são pessoais por usuário; cada usuário configura seu próprio Kanban.
+- As etapas são compartilhadas e administradas pelo superadmin.
 - CNPJ é opcional. A validação de dígitos verificadores e unicidade global pode ser adicionada em seguida.
 - Para produção, revisar CORS, segredo JWT, política de senha, rate limiting, logs e estratégia de backup.
 - A edição de empresa rejeitada a reenvia para `PENDING`; empresa aprovada não pode ser editada diretamente.
@@ -227,7 +253,7 @@ Os comandos abaixo são os mesmos do pipeline (`.github/workflows/ci.yml`). Exec
 
 Os testes PostgreSQL (`*IT.java`) usam o Testcontainers com PostgreSQL 16.4. Cada classe cria um
 container efêmero, em um banco separado do `docker-compose`, com dados fictícios. Eles cobrem banco vazio,
-atualização V1→V3 com dados antigos, exclusão lógica, imagem de perfil, isolamento entre usuários e
+atualização V1→V6 com dados antigos, exclusão lógica, imagem de perfil, isolamento entre usuários e
 candidatura em etapa desativada.
 
 A versão do Testcontainers é fixada em `pom.xml` (propriedade `testcontainers.version`). A versão 1.20.x,

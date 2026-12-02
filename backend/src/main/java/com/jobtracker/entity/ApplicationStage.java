@@ -10,9 +10,8 @@ public class ApplicationStage {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "user_id", nullable = false)
-    private User user;
+    @Column(length = 40, unique = true)
+    private String systemKey;
 
     @Column(nullable = false, length = 100)
     private String name;
@@ -34,8 +33,8 @@ public class ApplicationStage {
     protected ApplicationStage() {}
 
     public ApplicationStage(
-            User user, String name, Integer position, String color, boolean isFinal) {
-        this.user = user;
+            String systemKey, String name, Integer position, String color, boolean isFinal) {
+        this.systemKey = systemKey;
         this.name = name;
         this.position = position;
         this.color = color;
@@ -58,8 +57,12 @@ public class ApplicationStage {
         return id;
     }
 
-    public User getUser() {
-        return user;
+    public String getSystemKey() {
+        return systemKey;
+    }
+
+    public void activate() {
+        this.isActive = true;
     }
 
     public String getName() {

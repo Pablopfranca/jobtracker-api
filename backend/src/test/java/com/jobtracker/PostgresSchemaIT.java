@@ -35,7 +35,7 @@ class PostgresSchemaIT {
 
     @Test
     void emptyDatabaseIsMigratedToLatestVersion() {
-        assertEquals(List.of("1", "2", "3"), successfulVersions(jdbc));
+        assertEquals(List.of("1", "2", "3", "4", "5", "6"), successfulVersions(jdbc));
         assertEquals(
                 1,
                 count(
@@ -54,7 +54,7 @@ class PostgresSchemaIT {
     }
 
     @Test
-    void upgradingFromV1ToV3PreservesLegacyDataAndAddsNewColumns() throws Exception {
+    void upgradingFromV1ToLatestPreservesLegacyDataAndAddsNewColumns() throws Exception {
         String database = "upgrade_" + UUID.randomUUID().toString().replace("-", "");
         try (Connection admin =
                         DriverManager.getConnection(
@@ -118,7 +118,7 @@ class PostgresSchemaIT {
                 .load()
                 .migrate();
 
-        assertEquals(List.of("1", "2", "3"), successfulVersions(legacy));
+        assertEquals(List.of("1", "2", "3", "4", "5", "6"), successfulVersions(legacy));
         assertEquals(
                 1,
                 count(

@@ -38,6 +38,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/dashboard').then((m) => m.Dashboard),
   },
   { path: 'empresas', loadComponent: () => import('./pages/companies').then((m) => m.Companies) },
-  { path: 'etapas', loadComponent: () => import('./pages/stages').then((m) => m.Stages) },
+  {
+    path: 'admin/etapas',
+    canActivate: [superAdminGuard],
+    loadComponent: () => import('./pages/stages').then((m) => m.Stages),
+  },
+  { path: 'etapas', redirectTo: 'admin/etapas', pathMatch: 'full' },
   { path: '**', redirectTo: '' },
 ];

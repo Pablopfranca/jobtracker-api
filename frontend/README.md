@@ -22,8 +22,9 @@ do recorte central e salva uma versão de 256 × 256 pixels vinculada à conta.
 A imagem permanece disponível nos próximos acessos.
 
 A interface inclui cadastro, login, resumo do dashboard, criação, edição e
-exclusão lógica de empresas, etapas e candidaturas, além da visualização de
-candidaturas e da mudança de etapa.
+exclusão lógica de empresas e candidaturas, além da visualização de
+candidaturas. A criação usa automaticamente a etapa Aguardando Resposta;
+a etapa só pode ser alterada na edição da candidatura.
 
 Contas `SUPER_ADMIN` acessam “Moderação” pela navegação. A tela lista empresas
 pendentes, apresenta possíveis equivalentes por nome normalizado ou CNPJ e
@@ -31,10 +32,11 @@ permite aprovar ou rejeitar com motivo. A rota e os endpoints administrativos
 exigem perfil de superadmin; empresas aprovadas não podem ser editadas
 diretamente.
 
-As telas usam rotas independentes: `/` para dashboard e candidaturas,
-`/empresas` para cadastrar empresas e `/etapas` para cadastrar etapas.
-Cada tela mantém sua listagem e um botão de cadastro que abre o formulário em
-um modal: “Cadastrar candidatura”, “Cadastrar empresa” e “Cadastrar etapa”.
+As telas usam rotas independentes: `/` para dashboard e candidaturas e
+`/empresas` para cadastrar empresas, com formulários de criação em modais.
+As seis etapas são compartilhadas. Somente `SUPER_ADMIN` acessa
+`/admin/etapas`, pela opção “Moderação de etapas”, para editar, ordenar,
+desativar e reativar etapas. Usuários comuns não têm tela nem cadastro de etapas.
 
 Empresas usam modal para editar e oferecem um botão para acessar o site, quando
 preenchido com um endereço válido. Etapas usam modal para editar. Candidaturas

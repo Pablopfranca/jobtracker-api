@@ -73,15 +73,7 @@
             </time>
           </td>
           <td data-label="Etapa atual">
-            <div class="stage-control">
-              <app-select
-                [options]="optionsFor(a)"
-                [ngModel]="a.stageId"
-                (ngModelChange)="move(a.id, $event)"
-                [disabled]="store.busy()"
-                [ariaLabel]="'Alterar etapa de ' + a.jobTitle + ' na empresa ' + a.companyName"
-              />
-            </div>
+            <span class="status-badge">{{ a.stageName }}</span>
           </td>
           <td data-label="Ações">
             <div class="actions row-actions">
@@ -164,11 +156,10 @@
   @if (store.error()) {
     <p class="error" role="alert">{{ store.error() }}</p>
   }
-  @if (!store.companies().length || !store.stages().length) {
-    <p class="muted">Para criar uma candidatura, cadastre uma empresa e uma etapa.</p>
+  @if (!store.companies().length) {
+    <p class="muted">Para criar uma candidatura, cadastre uma empresa.</p>
     <div class="actions">
       <a routerLink="/empresas">Cadastrar empresa</a>
-      <a routerLink="/etapas">Cadastrar etapa</a>
     </div>
   } @else {
     <form #applicationForm="ngForm" (ngSubmit)="create()">
@@ -194,18 +185,7 @@
           [required]="true"
         />
       </label>
-      <label>
-        Etapa
-        <app-select
-          name="stageId"
-          [options]="stageOptions()"
-          [(ngModel)]="application.stageId"
-          ariaLabel="Etapa"
-          placeholder="Selecione uma etapa"
-          [disabled]="store.busy()"
-          [required]="true"
-        />
-      </label>
+      <p>Etapa inicial: {{ store.stages()[0]?.name || 'Aguardando Resposta' }}</p>
       <label>
         Data da candidatura
         <input type="date" name="appliedAt" [(ngModel)]="application.appliedAt" required />

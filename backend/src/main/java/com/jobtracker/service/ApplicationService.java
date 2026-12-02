@@ -76,11 +76,11 @@ public class ApplicationService {
         return c;
     }
 
-    private ApplicationStage stage(Long id, User u) {
+    private ApplicationStage stage(Long id) {
         var s =
                 stages.findById(id)
                         .orElseThrow(() -> new NoSuchElementException("Etapa não encontrada."));
-        if (!s.getUser().getId().equals(u.getId()) || !s.isActive())
+        if (s.getSystemKey() == null || !s.isActive())
             throw new IllegalArgumentException("Etapa inválida ou indisponível.");
         return s;
     }
@@ -105,7 +105,13 @@ public class ApplicationService {
     public ApplicationResponse create(ApplicationRequest r, String email) {
         User u = user(email);
         var c = company(r.companyId(), u);
-        var s = stage(r.stageId(), u);
+        var s =
+                stages.findBySystemKey("WAITING_RESPONSE")
+                        .filter(ApplicationStage::isActive)
+                        .orElseThrow(
+                                () ->
+                                        new IllegalStateException(
+                                                "A etapa inicial está indisponível."));
         var a =
                 apps.save(
                         new JobApplication(
@@ -138,7 +144,10 @@ public class ApplicationService {
         User u = user(email);
         var a = owned(id, email);
         var old = a.getStage();
-        var next = a.getStage().getId().equals(r.stageId()) ? a.getStage() : stage(r.stageId(), u);
+        var next =
+                r.stageId() == null || a.getStage().getId().equals(r.stageId())
+                        ? a.getStage()
+                        : stage(r.stageId());
         var c =
                 a.getCompany().getId().equals(r.companyId())
                         ? a.getCompany()
@@ -155,7 +164,7 @@ public class ApplicationService {
     public ApplicationResponse changeStage(Long id, ApplicationStageChange r, String email) {
         User u = user(email);
         var a = owned(id, email);
-        var next = stage(r.stageId(), u);
+        var next = stage(r.stageId());
         var old = a.getStage();
         if (old.getId().equals(next.getId()))
             throw new IllegalStateException("A candidatura já está nesta etapa.");

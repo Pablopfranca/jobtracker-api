@@ -35,6 +35,7 @@ public class AuthService {
         this.jwt = jwt;
     }
 
+    @Transactional
     public AuthResponse register(AuthRegisterRequest r) {
         if (users.findByEmailIgnoreCase(r.email()).isPresent())
             throw new IllegalStateException("E-mail já cadastrado.");

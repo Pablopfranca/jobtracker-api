@@ -88,44 +88,54 @@
         </svg>
         Empresas
       </a>
-      <a
-        routerLink="/etapas"
-        routerLinkActive="active"
-        ariaCurrentWhenActive="page"
-        (click)="navigate()"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.7"
-          aria-hidden="true"
-        >
-          <circle cx="5" cy="6" r="2" />
-          <circle cx="5" cy="18" r="2" />
-          <path d="M5 8v8M11 6h9M11 12h6M11 18h9" />
-        </svg>
-        Etapas
-      </a>
       @if (store.api.session()?.role === 'SUPER_ADMIN') {
-        <a
-          routerLink="/admin/empresas-pendentes"
-          routerLinkActive="active"
-          ariaCurrentWhenActive="page"
-          (click)="navigate()"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.7"
-            aria-hidden="true"
-          >
-            <path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z" />
-            <path d="m8 12 3 3 5-6" />
-          </svg>
-          Moderação
-        </a>
+        <details class="navigation-group" [open]="router.url.startsWith('/admin/')">
+          <summary>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              aria-hidden="true"
+            >
+              <path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z" />
+              <path d="m8 12 3 3 5-6" />
+            </svg>
+            Moderação
+            <svg
+              class="submenu-chevron"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.7"
+              aria-hidden="true"
+            >
+              <path d="m9 5 7 7-7 7" />
+            </svg>
+          </summary>
+          <ul class="navigation-submenu">
+            <li>
+              <a
+                routerLink="/admin/empresas-pendentes"
+                routerLinkActive="active"
+                ariaCurrentWhenActive="page"
+                (click)="navigate()"
+              >
+                Empresas
+              </a>
+            </li>
+            <li>
+              <a
+                routerLink="/admin/etapas"
+                routerLinkActive="active"
+                ariaCurrentWhenActive="page"
+                (click)="navigate()"
+              >
+                Etapas
+              </a>
+            </li>
+          </ul>
+        </details>
       }
     </nav>
   }

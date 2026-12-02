@@ -68,7 +68,7 @@ class PostgresDomainIT {
                         "select count(*) from job_applications where id = ? and deleted_at is not null",
                         applicationId));
         assertEquals(
-                1,
+                2,
                 count(
                         "select count(*) from application_history where application_id = ?",
                         applicationId));
@@ -136,7 +136,7 @@ class PostgresDomainIT {
                 400);
         assertFalse(
                 contains(request(get("/api/applications"), intruder, null, 200), applicationId));
-        assertFalse(contains(request(get("/api/stages"), intruder, null, 200), stageId));
+        assertTrue(contains(request(get("/api/stages"), intruder, null, 200), stageId));
         assertEquals("Vaga privada", request(get(path), owner, null, 200).get("jobTitle").asText());
     }
 
@@ -150,45 +150,57 @@ class PostgresDomainIT {
                 createApplication(token, companyId, deactivatedStage, "Vaga com etapa desativada");
         long other = createApplication(token, companyId, activeStage, "Vaga na etapa ativa");
 
-        send(patch("/api/stages/" + deactivatedStage + "/deactivate"), token, 204);
+        String admin =
+                request(
+                                post("/api/auth/login"),
+                                null,
+                                Map.of("email", "admin@jobtracker.local", "password", "Admin123!"),
+                                200)
+                        .get("token")
+                        .asText();
+        send(patch("/api/admin/stages/" + deactivatedStage + "/deactivate"), admin, 204);
+        try {
 
-        assertEquals(
-                "Entrevista",
-                request(get("/api/applications/" + kept), token, null, 200)
-                        .get("stageName")
-                        .asText());
-        assertTrue(contains(request(get("/api/applications"), token, null, 200), kept));
-        // Editar sem trocar a etapa desativada continua permitido.
-        request(
-                put("/api/applications/" + kept),
-                token,
-                application(companyId, deactivatedStage, "Vaga editada"),
-                200);
-        // Nova candidatura e troca para a etapa desativada são recusadas.
-        request(
-                post("/api/applications"),
-                token,
-                application(companyId, deactivatedStage, "Nova candidatura"),
-                400);
-        request(
-                patch("/api/applications/" + other + "/stage"),
-                token,
-                Map.of("stageId", deactivatedStage),
-                400);
+            assertEquals(
+                    "Entrevista com RH",
+                    request(get("/api/applications/" + kept), token, null, 200)
+                            .get("stageName")
+                            .asText());
+            assertTrue(contains(request(get("/api/applications"), token, null, 200), kept));
+            // Editar sem trocar a etapa desativada continua permitido.
+            request(
+                    put("/api/applications/" + kept),
+                    token,
+                    application(companyId, deactivatedStage, "Vaga editada"),
+                    200);
+            // Novas candidaturas sempre usam a etapa inicial; mover para a desativada é recusado.
+            request(
+                    post("/api/applications"),
+                    token,
+                    application(companyId, deactivatedStage, "Nova candidatura"),
+                    201);
+            request(
+                    patch("/api/applications/" + other + "/stage"),
+                    token,
+                    Map.of("stageId", deactivatedStage),
+                    400);
 
-        // Registro do comportamento atual, com decisão de produto pendente: a candidatura
-        // conta no total, mas a distribuição por etapa considera apenas etapas ativas.
-        assertEquals(
-                2,
-                request(get("/api/dashboard/summary"), token, null, 200)
-                        .get("totalApplications")
-                        .asInt());
-        int distributed = 0;
-        for (JsonNode stage :
-                request(get("/api/dashboard/status-distribution"), token, null, 200)) {
-            distributed += stage.get("count").asInt();
+            // Registro do comportamento atual, com decisão de produto pendente: a candidatura
+            // conta no total, mas a distribuição por etapa considera apenas etapas ativas.
+            assertEquals(
+                    3,
+                    request(get("/api/dashboard/summary"), token, null, 200)
+                            .get("totalApplications")
+                            .asInt());
+            int distributed = 0;
+            for (JsonNode stage :
+                    request(get("/api/dashboard/status-distribution"), token, null, 200)) {
+                distributed += stage.get("count").asInt();
+            }
+            assertEquals(2, distributed);
+        } finally {
+            send(patch("/api/admin/stages/" + deactivatedStage + "/activate"), admin, 204);
         }
-        assertEquals(1, distributed);
     }
 
     private String register(String email) throws Exception {
@@ -212,24 +224,26 @@ class PostgresDomainIT {
     }
 
     private long createStage(String token, String name) throws Exception {
-        return request(
-                        post("/api/stages"),
-                        token,
-                        Map.of("name", name, "position", 0, "color", "#2563eb", "isFinal", false),
-                        201)
-                .get("id")
-                .asLong();
+        int index = "Aguardando retorno".equals(name) ? 2 : 1;
+        return request(get("/api/stages"), token, null, 200).get(index).get("id").asLong();
     }
 
     private long createApplication(String token, long companyId, long stageId, String title)
             throws Exception {
-        return request(
-                        post("/api/applications"),
-                        token,
-                        application(companyId, stageId, title),
-                        201)
-                .get("id")
-                .asLong();
+        long id =
+                request(
+                                post("/api/applications"),
+                                token,
+                                application(companyId, stageId, title),
+                                201)
+                        .get("id")
+                        .asLong();
+        request(
+                patch("/api/applications/" + id + "/stage"),
+                token,
+                Map.of("stageId", stageId),
+                200);
+        return id;
     }
 
     private Map<String, Object> application(long companyId, long stageId, String title) {

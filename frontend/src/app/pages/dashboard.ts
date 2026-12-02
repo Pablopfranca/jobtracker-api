@@ -18,9 +18,6 @@ export class Dashboard {
   readonly companyOptions = computed(() =>
     this.store.companies().map((company) => ({ value: company.id, label: company.name })),
   );
-  readonly stageOptions = computed(() =>
-    this.store.stages().map((stage) => ({ value: stage.id, label: stage.name })),
-  );
   readonly listing = new ListState<Application>(() => this.store.applications(), {
     label: 'candidaturas',
     searchText: (a) =>
@@ -98,19 +95,6 @@ export class Dashboard {
     const index = this.store.stages().findIndex((stage) => stage.id === id);
     return index < 0 ? this.store.stages().length : index;
   }
-  optionsFor(application: Application) {
-    const options = this.stageOptions();
-    return options.some((s) => s.value === application.stageId)
-      ? options
-      : [
-          ...options,
-          { value: application.stageId, label: application.stageName + ' (desativada)' },
-        ];
-  }
-  move(id: number, stageId: number | null) {
-    if (stageId !== null && this.store.applications().find((a) => a.id === id)?.stageId !== stageId)
-      this.store.move(id, String(stageId));
-  }
   @ViewChild('applicationDialog', { static: true }) dialog!: ElementRef<HTMLDialogElement>;
   @ViewChild('applicationForm') form?: NgForm;
   private emptyApplication() {
@@ -118,7 +102,6 @@ export class Dashboard {
     return {
       jobTitle: '',
       companyId: null as number | null,
-      stageId: null as number | null,
       appliedAt: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`,
     };
   }
