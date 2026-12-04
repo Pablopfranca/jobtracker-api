@@ -48,7 +48,7 @@ class ApiRegressionTests {
         assertEquals(6, stages.size());
         assertEquals(stages, request(get("/api/stages"), other, null, 200));
         String[] names = {
-            "Aguardando Resposta",
+            "Candidatura Enviada",
             "Entrevista com RH",
             "Entrevista Técnica",
             "Teste Técnico",
@@ -112,10 +112,10 @@ class ApiRegressionTests {
                                 "appliedAt",
                                 "2026-12-02"));
         JsonNode application = request(post("/api/applications"), token, payload, 201);
-        assertEquals("Aguardando Resposta", application.get("stageName").asText());
+        assertEquals("Candidatura Enviada", application.get("stageName").asText());
         payload.put("stageId", stages.get(5).get("id").asLong());
         assertEquals(
-                "Aguardando Resposta",
+                "Candidatura Enviada",
                 request(post("/api/applications"), token, payload, 201).get("stageName").asText());
         String appPath = "/api/applications/" + application.get("id").asLong();
         payload.put("stageId", stageId);
@@ -187,7 +187,7 @@ class ApiRegressionTests {
                 admin,
                 Map.of(
                         "name",
-                        "Aguardando Resposta",
+                        "Candidatura Enviada",
                         "position",
                         0,
                         "color",
@@ -200,7 +200,7 @@ class ApiRegressionTests {
                 admin,
                 Map.of(
                         "name",
-                        "Aguardando Resposta",
+                        "Candidatura Enviada",
                         "position",
                         1,
                         "color",
@@ -853,7 +853,7 @@ class ApiRegressionTests {
         assertEquals(0, request(get(path + "/notes"), token, null, 200).size());
         JsonNode history = request(get(path + "/history"), token, null, 200).get(0);
         assertTrue(history.get("previousStageName").isNull());
-        assertEquals("Aguardando Resposta", history.get("newStageName").asText());
+        assertEquals("Candidatura Enviada", history.get("newStageName").asText());
         assertEquals("Test User", history.get("changedBy").asText());
         assertNotNull(history.get("changedAt"));
         request(post(path + "/notes"), token, Map.of("content", "  "), 400);

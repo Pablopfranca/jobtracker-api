@@ -35,7 +35,7 @@ class PostgresSchemaIT {
 
     @Test
     void emptyDatabaseIsMigratedToLatestVersion() {
-        assertEquals(List.of("1", "2", "3", "4", "5", "6"), successfulVersions(jdbc));
+        assertEquals(List.of("1", "2", "3", "4", "5", "6", "7"), successfulVersions(jdbc));
         assertEquals(
                 1,
                 count(
@@ -118,7 +118,7 @@ class PostgresSchemaIT {
                 .load()
                 .migrate();
 
-        assertEquals(List.of("1", "2", "3", "4", "5", "6"), successfulVersions(legacy));
+        assertEquals(List.of("1", "2", "3", "4", "5", "6", "7"), successfulVersions(legacy));
         assertEquals(
                 1,
                 count(

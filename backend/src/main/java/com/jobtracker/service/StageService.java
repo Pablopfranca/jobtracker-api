@@ -110,7 +110,7 @@ public class StageService {
                         .findFirst()
                         .orElseThrow();
         if (!initial.getId().equals(r.stageIds().getFirst()))
-            throw new IllegalArgumentException("Aguardando Resposta deve ser a primeira etapa.");
+            throw new IllegalArgumentException("Candidatura Enviada deve ser a primeira etapa.");
         for (var stage : list) {
             stage.update(
                     stage.getName(),

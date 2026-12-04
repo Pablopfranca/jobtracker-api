@@ -185,7 +185,7 @@
           [required]="true"
         />
       </label>
-      <p>Etapa inicial: {{ store.stages()[0]?.name || 'Aguardando Resposta' }}</p>
+      <p>Etapa inicial: {{ store.stages()[0]?.name || 'Candidatura Enviada' }}</p>
       <label>
         Data da candidatura
         <input type="date" name="appliedAt" [(ngModel)]="application.appliedAt" required />

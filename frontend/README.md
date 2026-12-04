@@ -28,7 +28,7 @@ A imagem permanece disponível nos próximos acessos.
 
 A interface inclui cadastro, login, resumo do dashboard, criação, edição e
 exclusão lógica de empresas e candidaturas, além da visualização de
-candidaturas. A criação usa automaticamente a etapa Aguardando Resposta;
+candidaturas. A criação usa automaticamente a etapa Candidatura Enviada;
 a etapa só pode ser alterada na edição da candidatura.
 
 Contas `SUPER_ADMIN` acessam “Moderação” pela navegação. A tela lista empresas

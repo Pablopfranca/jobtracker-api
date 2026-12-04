@@ -78,17 +78,17 @@ Altere `SUPERADMIN_EMAIL`, `SUPERADMIN_PASSWORD` e `JWT_SECRET` em ambientes rea
 
 ## Etapas compartilhadas
 
-A migração Flyway V6 cria um catálogo único para todos os usuários, independente
-do cadastro de contas. As seis etapas iniciais são:
+As migrações Flyway mantêm um catálogo único para todos os usuários, independente
+do cadastro de contas. As seis etapas são:
 
-1. Aguardando Resposta
+1. Candidatura Enviada
 2. Entrevista com RH
 3. Entrevista Técnica
 4. Teste Técnico
 5. Envio de documentação para contratação
 6. Encerrada (etapa final)
 
-Toda nova candidatura começa em **Aguardando Resposta**, mesmo se `stageId` for
+Toda nova candidatura começa em **Candidatura Enviada**, mesmo se `stageId` for
 enviado no POST. A etapa pode ser alterada depois da criação. No PUT, omitir
 `stageId` preserva a etapa atual.
 
