@@ -12,6 +12,7 @@ import { ProfileMenu } from './shared/profile-menu';
   styleUrl: './app.scss',
 })
 export class App {
+  showPassword = false;
   readonly store = inject(TrackerStore);
   readonly router = inject(Router);
   private readonly document = inject(DOCUMENT);

@@ -150,6 +150,156 @@
           </div>
         </form>
       </section>
+      <section class="detail-panel" aria-labelledby="profile-password-title">
+        <h2 id="profile-password-title">Alterar senha</h2>
+        <p class="muted" id="profile-password-help">Use pelo menos 8 caracteres.</p>
+        <form #passwordForm="ngForm" (ngSubmit)="changePassword(passwordForm)">
+          <div class="password-control">
+            <label for="profile-currentPassword">Senha atual</label>
+            <div class="password-input">
+              <input
+                name="currentPassword"
+                [type]="showCurrentPassword ? 'text' : 'password'"
+                id="profile-currentPassword"
+                [(ngModel)]="currentPassword"
+                required
+                autocomplete="current-password"
+                [disabled]="busy()"
+              />
+              <button
+                type="button"
+                (click)="showCurrentPassword = !showCurrentPassword"
+                [attr.aria-pressed]="showCurrentPassword"
+                aria-controls="profile-currentPassword"
+                [attr.aria-label]="
+                  showCurrentPassword ? 'Ocultar senha atual' : 'Mostrar senha atual'
+                "
+                [disabled]="busy()"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                  <circle cx="12" cy="12" r="3" />
+                  @if (showCurrentPassword) {
+                    <path d="m3 3 18 18" />
+                  }
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="password-control">
+            <label for="profile-newPassword">Nova senha</label>
+            <div class="password-input">
+              <input
+                name="newPassword"
+                [type]="showNewPassword ? 'text' : 'password'"
+                id="profile-newPassword"
+                [(ngModel)]="newPassword"
+                required
+                minlength="8"
+                maxlength="255"
+                autocomplete="new-password"
+                aria-describedby="profile-password-help"
+                [disabled]="busy()"
+              />
+              <button
+                type="button"
+                (click)="showNewPassword = !showNewPassword"
+                [attr.aria-pressed]="showNewPassword"
+                aria-controls="profile-newPassword"
+                [attr.aria-label]="showNewPassword ? 'Ocultar nova senha' : 'Mostrar nova senha'"
+                [disabled]="busy()"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                  <circle cx="12" cy="12" r="3" />
+                  @if (showNewPassword) {
+                    <path d="m3 3 18 18" />
+                  }
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div class="password-control">
+            <label for="profile-passwordConfirmation">Confirmar nova senha</label>
+            <div class="password-input">
+              <input
+                name="passwordConfirmation"
+                [type]="showPasswordConfirmation ? 'text' : 'password'"
+                id="profile-passwordConfirmation"
+                [(ngModel)]="passwordConfirmation"
+                required
+                minlength="8"
+                maxlength="255"
+                autocomplete="new-password"
+                [disabled]="busy()"
+              />
+              <button
+                type="button"
+                (click)="showPasswordConfirmation = !showPasswordConfirmation"
+                [attr.aria-pressed]="showPasswordConfirmation"
+                aria-controls="profile-passwordConfirmation"
+                [attr.aria-label]="
+                  showPasswordConfirmation
+                    ? 'Ocultar confirmação de senha'
+                    : 'Mostrar confirmação de senha'
+                "
+                [disabled]="busy()"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                  <circle cx="12" cy="12" r="3" />
+                  @if (showPasswordConfirmation) {
+                    <path d="m3 3 18 18" />
+                  }
+                </svg>
+              </button>
+            </div>
+          </div>
+          @if (newPassword && passwordConfirmation && newPassword !== passwordConfirmation) {
+            <p class="error" role="alert">As senhas não coincidem.</p>
+          }
+          @if (newPassword && newPassword === currentPassword) {
+            <p class="error" role="alert">Informe uma senha diferente da atual.</p>
+          }
+          <div class="actions">
+            <button
+              class="primary"
+              [disabled]="
+                busy() ||
+                passwordForm.invalid ||
+                newPassword !== passwordConfirmation ||
+                newPassword === currentPassword
+              "
+            >
+              Salvar senha
+            </button>
+          </div>
+        </form>
+      </section>
     </div>
   </div>
 }

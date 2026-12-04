@@ -24,6 +24,12 @@ export class Profile {
   );
   nameDraft = '';
   emailDraft = '';
+  currentPassword = '';
+  newPassword = '';
+  passwordConfirmation = '';
+  showCurrentPassword = false;
+  showNewPassword = false;
+  showPasswordConfirmation = false;
 
   constructor() {
     void this.load();
@@ -78,6 +84,40 @@ export class Profile {
       form.resetForm({ email: '' });
       return response.message;
     });
+  }
+
+  async changePassword(form: NgForm) {
+    const token = this.store.api.session()?.token;
+    if (
+      !this.isCurrent(token) ||
+      this.busy() ||
+      form.invalid ||
+      !this.currentPassword ||
+      this.newPassword.length < 8 ||
+      this.newPassword.length > 255 ||
+      this.newPassword !== this.passwordConfirmation ||
+      this.newPassword === this.currentPassword
+    )
+      return;
+    this.saving.set(true);
+    this.success.set('');
+    this.store.error.set('');
+    try {
+      const response = await this.store.api.changePassword(this.currentPassword, this.newPassword);
+      if (!response || !this.isCurrent(response.token)) return;
+      this.currentPassword = '';
+      this.newPassword = '';
+      this.passwordConfirmation = '';
+      this.showCurrentPassword = false;
+      this.showNewPassword = false;
+      this.showPasswordConfirmation = false;
+      form.resetForm();
+      this.success.set(response.message);
+    } catch (error) {
+      if (this.isCurrent(token)) this.store.reportError(error);
+    } finally {
+      this.saving.set(false);
+    }
   }
 
   async selectImage(event: Event) {

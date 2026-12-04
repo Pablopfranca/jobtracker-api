@@ -750,6 +750,71 @@ class ApiRegressionTests {
                 200);
     }
 
+    @Test
+    void changesPasswordKeepsCurrentSessionAndInvalidatesOldTokensAndResetLinks() throws Exception {
+        String email = UUID.randomUUID() + "@example.com";
+        String token = register(email);
+        String otherEmail = UUID.randomUUID() + "@example.com";
+        String other = register(otherEmail);
+        String path = "/api/auth/me/password";
+        var change = Map.of("currentPassword", "Password123!", "newPassword", "NovaSenha123!");
+        mvc.perform(
+                        put(path)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(mapper.writeValueAsBytes(change)))
+                .andExpect(status().isUnauthorized());
+        request(
+                put(path),
+                token,
+                Map.of("currentPassword", "wrong", "newPassword", "NovaSenha123!"),
+                400);
+        request(
+                put(path),
+                token,
+                Map.of("currentPassword", "Password123!", "newPassword", "short"),
+                400);
+        request(
+                put(path),
+                token,
+                Map.of("currentPassword", "Password123!", "newPassword", "Password123!"),
+                400);
+        request(
+                put(path),
+                token,
+                Map.of("currentPassword", "Password123!", "newPassword", "x".repeat(256)),
+                400);
+        request(post("/api/auth/password-reset/request"), null, Map.of("email", email), 200);
+        JsonNode changed = request(put(path), token, change, 200);
+        assertEquals("Senha alterada com sucesso.", changed.get("message").asText());
+        String renewedToken = changed.get("token").asText();
+        assertNotEquals(token, renewedToken);
+        request(get("/api/auth/me"), renewedToken, null, 200);
+        request(get("/api/applications"), renewedToken, null, 200);
+        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnauthorized());
+        request(get("/api/auth/me"), other, null, 200);
+        request(
+                post("/api/auth/login"),
+                null,
+                Map.of("email", email, "password", "Password123!"),
+                401);
+        String fresh =
+                request(
+                                post("/api/auth/login"),
+                                null,
+                                Map.of("email", email, "password", "NovaSenha123!"),
+                                200)
+                        .get("token")
+                        .asText();
+        request(get("/api/auth/me"), fresh, null, 200);
+        assertEquals(
+                0,
+                jdbc.queryForObject(
+                        "select count(*) from password_reset_tokens t join users u on u.id = t.user_id where u.email = ? and t.used_at is null",
+                        Integer.class,
+                        email));
+    }
+
     private String register(String email) throws Exception {
         return request(
                         post("/api/auth/register"),

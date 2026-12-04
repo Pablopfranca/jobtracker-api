@@ -21,25 +21,27 @@ async function fixture(overrides = {}) {
     refreshProfile: async () => {},
     ...overrides,
   };
-  const store = { api, busy: signal(false), error: signal(''), reportError: () => store.error.set('Request failed') };
+  const store = { api, busy: signal(false), error: signal(''), authMessage: signal(''), credentials: { password: '' }, logout: () => api.session.set(null), reportError: () => store.error.set('Request failed') };
+  const router = { navigations: [], async navigate(path) { this.navigations.push(path); } };
   const destroyRef = { destroyed: false };
   class DestroyRef {}
+  class Router {}
   const exports = {};
   new Function('exports', 'require', compiled.outputText)(exports, (name) => {
     if (name === '@angular/core') return {
       signal, computed, DestroyRef,
-      inject: (token) => token === DestroyRef ? destroyRef : store,
+      inject: (token) => token === DestroyRef ? destroyRef : token === Router ? router : store,
       Component: () => (type) => type,
     };
     if (name === '@angular/forms') return { FormsModule: class {} };
-    if (name === '@angular/router') return { RouterLink: class {} };
+    if (name === '@angular/router') return { Router, RouterLink: class {} };
     if (name === '../tracker.store') return { TrackerStore: class {} };
     throw new Error(`Unexpected dependency: ${name}`);
   });
   const component = new exports.Profile();
   await Promise.resolve();
   const form = { invalid: false, resets: 0, resetForm() { this.resets++; } };
-  return { component, api, store, destroyRef, form };
+  return { component, api, store, destroyRef, form, router };
 }
 
 test('loads the authenticated profile and recovers from a load failure', async () => {
@@ -54,6 +56,68 @@ test('loads the authenticated profile and recovers from a load failure', async (
   assert.equal(c.ready(), true);
   assert.equal(c.nameDraft, 'Maria');
   assert.equal(c.loadError(), '');
+});
+
+test('validates password changes, prevents duplicate submissions and keeps the session', async () => {
+  const response = deferred();
+  const calls = [];
+  const { component: c, api, store, form, router } = await fixture({ changePassword: async (...args) => {
+    calls.push(args);
+    const result = await response.promise;
+    api.session.set({ ...api.session(), token: result.token });
+    return result;
+  } });
+  c.currentPassword = 'OldPassword123!';
+  c.newPassword = 'short';
+  c.passwordConfirmation = 'short';
+  await c.changePassword(form);
+  c.newPassword = 'NewPassword123!';
+  await c.changePassword(form);
+  c.passwordConfirmation = c.newPassword;
+  form.invalid = true;
+  await c.changePassword(form);
+  assert.equal(calls.length, 0);
+  form.invalid = false;
+  const saving = c.changePassword(form);
+  await c.changePassword(form);
+  assert.deepEqual(calls, [['OldPassword123!', 'NewPassword123!']]);
+  response.resolve({ message: 'Senha alterada com sucesso.', token: 'renewed' });
+  await saving;
+  assert.equal(api.session().token, 'renewed');
+  assert.equal(c.currentPassword, '');
+  assert.equal(c.newPassword, '');
+  assert.equal(c.passwordConfirmation, '');
+  assert.equal(form.resets, 1);
+  assert.equal(c.success(), 'Senha alterada com sucesso.');
+  assert.equal(router.navigations.length, 0);
+});
+
+test('keeps the session and allows retry after an incorrect current password', async () => {
+  const { component: c, api, store, form, router } = await fixture({ changePassword: async () => {
+    throw new Error('Incorrect password');
+  } });
+  c.currentPassword = 'WrongPassword123!';
+  c.newPassword = c.passwordConfirmation = 'NewPassword123!';
+  await c.changePassword(form);
+  assert.equal(api.session().token, 'owner');
+  assert.ok(store.error());
+  assert.equal(c.saving(), false);
+  assert.equal(form.resets, 0);
+  assert.equal(router.navigations.length, 0);
+});
+
+test('ignores a password response after switching accounts', async () => {
+  const response = deferred();
+  const { component: c, api, store, form, router } = await fixture({ changePassword: () => response.promise });
+  c.currentPassword = 'OldPassword123!';
+  c.newPassword = c.passwordConfirmation = 'NewPassword123!';
+  const saving = c.changePassword(form);
+  api.session.set({ ...api.session(), token: 'other' });
+  response.resolve({ message: 'Password changed', token: 'renewed' });
+  await saving;
+  assert.equal(api.session().token, 'other');
+  assert.equal(store.authMessage(), '');
+  assert.equal(router.navigations.length, 0);
 });
 
 test('validates name and prevents duplicate saves while updating displayed information', async () => {

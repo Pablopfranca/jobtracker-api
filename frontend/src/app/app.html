@@ -153,7 +153,7 @@
         <p class="eyebrow">ACOMPANHE SUA JORNADA</p>
         <h1>{{ store.register ? 'Crie sua conta' : 'Bem-vindo de volta' }}</h1>
         <p>Organize empresas, etapas e candidaturas em um só lugar.</p>
-        <form #auth="ngForm" (ngSubmit)="store.login()">
+        <form #auth="ngForm" (ngSubmit)="showPassword = false; store.login()">
           @if (store.register) {
             <label>
               Nome
@@ -177,17 +177,44 @@
               autocomplete="email"
             />
           </label>
-          <label>
-            Senha
-            <input
-              name="password"
-              type="password"
-              [(ngModel)]="store.credentials.password"
-              required
-              [minlength]="store.register ? 8 : 1"
-              [autocomplete]="store.register ? 'new-password' : 'current-password'"
-            />
-          </label>
+          <div class="password-control">
+            <label for="auth-password">Senha</label>
+            <div class="password-input">
+              <input
+                name="password"
+                [type]="showPassword ? 'text' : 'password'"
+                id="auth-password"
+                [(ngModel)]="store.credentials.password"
+                required
+                [minlength]="store.register ? 8 : 1"
+                [autocomplete]="store.register ? 'new-password' : 'current-password'"
+              />
+              <button
+                type="button"
+                (click)="showPassword = !showPassword"
+                [attr.aria-pressed]="showPassword"
+                aria-controls="auth-password"
+                [attr.aria-label]="showPassword ? 'Ocultar senha' : 'Mostrar senha'"
+                [disabled]="store.busy()"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                  <circle cx="12" cy="12" r="3" />
+                  @if (showPassword) {
+                    <path d="m3 3 18 18" />
+                  }
+                </svg>
+              </button>
+            </div>
+          </div>
           <button class="primary" [disabled]="auth.invalid || store.busy()">
             {{ store.busy() ? 'Aguarde…' : store.register ? 'Criar conta' : 'Entrar' }}
           </button>

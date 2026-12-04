@@ -915,3 +915,37 @@ dialog {
     transition-duration: 0.01ms !important;
   }
 }
+
+.password-control {
+  margin-bottom: 16px;
+}
+
+.password-control > label {
+  margin: 0 0 8px;
+}
+
+.password-input {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.password-input input {
+  flex: 1;
+  min-width: 0;
+}
+
+.password-input button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  padding: 10px;
+}
+
+.password-input button svg {
+  width: 20px;
+  height: 20px;
+}

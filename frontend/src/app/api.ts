@@ -134,6 +134,19 @@ export class Api {
   requestPasswordReset(email: string) {
     return this.post<MessageResponse>('/auth/password-reset/request', { email });
   }
+  async changePassword(currentPassword: string, newPassword: string) {
+    const session = this.session();
+    if (!session) return;
+    const response = await this.put<MessageResponse & { token: string }>('/auth/me/password', {
+      currentPassword,
+      newPassword,
+    });
+    if (this.session()?.token !== session.token) return;
+    const updated = { ...this.session()!, token: response.token };
+    sessionStorage.setItem('jobtracker.session', JSON.stringify(updated));
+    this.session.set(updated);
+    return response;
+  }
   confirmPasswordReset(token: string, newPassword: string) {
     return this.post<MessageResponse>('/auth/password-reset/confirm', {
       token,

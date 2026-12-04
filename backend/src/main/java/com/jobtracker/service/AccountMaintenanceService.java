@@ -30,6 +30,7 @@ public class AccountMaintenanceService {
     private final PasswordResetTokenRepository resetTokens;
     private final EmailChangeTokenRepository emailTokens;
     private final PasswordEncoder passwordEncoder;
+    private final JwtService jwt;
     private final EmailSender emailSender;
     private final SlidingWindowRateLimiter rateLimiter;
     private final String frontendUrl;
@@ -40,6 +41,7 @@ public class AccountMaintenanceService {
             PasswordResetTokenRepository resetTokens,
             EmailChangeTokenRepository emailTokens,
             PasswordEncoder passwordEncoder,
+            JwtService jwt,
             EmailSender emailSender,
             SlidingWindowRateLimiter rateLimiter,
             @Value("${app.frontend-url:http://127.0.0.1:4200}") String frontendUrl) {
@@ -47,6 +49,7 @@ public class AccountMaintenanceService {
         this.resetTokens = resetTokens;
         this.emailTokens = emailTokens;
         this.passwordEncoder = passwordEncoder;
+        this.jwt = jwt;
         this.emailSender = emailSender;
         this.rateLimiter = rateLimiter;
         this.frontendUrl = frontendUrl.replaceAll("/+$", "");
@@ -117,6 +120,21 @@ public class AccountMaintenanceService {
         User user = users.findByEmailIgnoreCase(email).orElseThrow();
         user.updateName(request.name().trim());
         return userResponse(user);
+    }
+
+    @Transactional
+    public PasswordChangeResponse changePassword(PasswordChangeRequest request, String email) {
+        User user = users.findByEmailIgnoreCase(email).orElseThrow();
+        enforceConfirmationLimit("password-change", user.getId().toString());
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
+            throw new IllegalArgumentException("A senha atual está incorreta.");
+        }
+        if (passwordEncoder.matches(request.newPassword(), user.getPassword())) {
+            throw new IllegalArgumentException("Informe uma senha diferente da atual.");
+        }
+        user.updatePassword(passwordEncoder.encode(request.newPassword()));
+        resetTokens.findByUserIdAndUsedAtIsNull(user.getId()).forEach(PasswordResetToken::use);
+        return new PasswordChangeResponse("Senha alterada com sucesso.", jwt.generate(user));
     }
 
     @Transactional

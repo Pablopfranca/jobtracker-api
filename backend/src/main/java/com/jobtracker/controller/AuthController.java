@@ -7,6 +7,8 @@ import com.jobtracker.dto.AuthUserResponse;
 import com.jobtracker.dto.EmailChangeConfirmRequest;
 import com.jobtracker.dto.EmailChangeRequest;
 import com.jobtracker.dto.NameUpdateRequest;
+import com.jobtracker.dto.PasswordChangeRequest;
+import com.jobtracker.dto.PasswordChangeResponse;
 import com.jobtracker.dto.PasswordResetConfirmRequest;
 import com.jobtracker.dto.PasswordResetRequest;
 import com.jobtracker.dto.ProfileImageRequest;
@@ -72,6 +74,12 @@ public class AuthController {
     AuthUserResponse updateName(
             @Valid @RequestBody NameUpdateRequest request, Authentication authentication) {
         return accountMaintenance.updateName(request, authentication.getName());
+    }
+
+    @PutMapping("/me/password")
+    PasswordChangeResponse changePassword(
+            @Valid @RequestBody PasswordChangeRequest request, Authentication authentication) {
+        return accountMaintenance.changePassword(request, authentication.getName());
     }
 
     @PostMapping({"/me/email/request", "/me/email/change-request"})
