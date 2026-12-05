@@ -7,17 +7,19 @@ import { TrackerStore } from '../tracker.store';
 import { ListPagination, ListToolbar } from '../shared/list-controls';
 import { ListState } from '../shared/list-state';
 import { approvalFilter, companySearchText, companySorts } from '../shared/company-list';
+import { EmptyState } from '../shared/empty-state';
+import { safeHttpUrl } from '../shared/url';
 
 @Component({
-  imports: [FormsModule, RouterLink, DeleteDialog, ListToolbar, ListPagination],
+  imports: [FormsModule, RouterLink, DeleteDialog, ListToolbar, ListPagination, EmptyState],
   template: `
     <div class="heading">
       <div>
-        <p class="eyebrow">EMPRESAS</p>
+        <p class="eyebrow">CADASTROS</p>
         <h1>Empresas</h1>
       </div>
       <div class="actions">
-        <a routerLink="/">Voltar às candidaturas</a>
+        <a class="button-link" routerLink="/">Voltar às candidaturas</a>
         <button class="primary" (click)="open()" [disabled]="store.busy()">
           Cadastrar empresa
         </button>
@@ -104,34 +106,18 @@ import { approvalFilter, companySearchText, companySorts } from '../shared/compa
           } @empty {
             <tr>
               <td colspan="3" class="empty-cell">
-                <div class="empty-state">
-                  <span class="empty-symbol" aria-hidden="true">▦</span>
-                  <h3>
-                    {{
-                      store.busy()
-                        ? 'Carregando empresas…'
-                        : listing.hasFilters()
-                          ? 'Nenhuma empresa encontrada'
-                          : 'Nenhuma empresa por aqui ainda'
-                    }}
-                  </h3>
-                  <p>
-                    {{
-                      store.busy()
-                        ? 'Aguarde enquanto buscamos seus dados.'
-                        : listing.hasFilters()
-                          ? 'Altere a busca ou os filtros para encontrar empresas.'
-                          : 'Cadastre uma empresa para começar a organizar suas oportunidades.'
-                    }}
-                  </p>
-                  @if (!store.busy()) {
-                    @if (listing.hasFilters()) {
-                      <button (click)="listing.clearFilters()">Limpar busca e filtros</button>
-                    } @else {
-                      <button (click)="open()">Cadastrar empresa</button>
-                    }
-                  }
-                </div>
+                <app-empty-state
+                  [list]="listing"
+                  [loading]="store.busy()"
+                  symbol="▦"
+                  loadingTitle="Carregando empresas…"
+                  filteredTitle="Nenhuma empresa encontrada"
+                  filteredMessage="Altere a busca ou os filtros para encontrar empresas."
+                  emptyTitle="Nenhuma empresa por aqui ainda"
+                  emptyMessage="Cadastre uma empresa para começar a organizar suas oportunidades."
+                  actionLabel="Cadastrar empresa"
+                  (action)="open()"
+                />
               </td>
             </tr>
           }
@@ -145,6 +131,7 @@ import { approvalFilter, companySearchText, companySorts } from '../shared/compa
         <h2 id="company-title">{{ editingId ? 'Editar empresa' : 'Nova empresa' }}</h2>
         <button
           type="button"
+          class="icon-button"
           aria-label="Fechar cadastro de empresa"
           (click)="close()"
           [disabled]="store.busy()"
@@ -167,18 +154,29 @@ import { approvalFilter, companySearchText, companySorts } from '../shared/compa
           </label>
           <label>
             Site
-            <input name="website" [(ngModel)]="company.website" maxlength="255" />
+            <input
+              name="website"
+              [(ngModel)]="company.website"
+              maxlength="255"
+              inputmode="url"
+              placeholder="exemplo.com.br"
+            />
           </label>
           <label>
             Descrição
             <textarea name="description" [(ngModel)]="company.description" rows="4"></textarea>
           </label>
           @if (selected) {
-            <p>Situação: {{ status(selected.approvalStatus) }}</p>
-            <p>Cadastrada por: {{ selected.createdByName }}</p>
-            @if (selected.reviewNotes) {
-              <p>Observações da análise: {{ selected.reviewNotes }}</p>
-            }
+            <dl class="record-details">
+              <dt>Situação</dt>
+              <dd>{{ status(selected.approvalStatus) }}</dd>
+              <dt>Cadastrada por</dt>
+              <dd>{{ selected.createdByName }}</dd>
+              @if (selected.reviewNotes) {
+                <dt>Observações da análise</dt>
+                <dd>{{ selected.reviewNotes }}</dd>
+              }
+            </dl>
           }
           <p class="muted">Empresas novas aguardam aprovação, mas você já pode usá-las.</p>
         </fieldset>
@@ -249,22 +247,7 @@ export class Companies {
       await this.store.load();
     });
   }
-  websiteUrl(website: string | null): string | null {
-    const value = website?.trim();
-    if (!value) return null;
-    try {
-      const url = new URL(
-        value.startsWith('//')
-          ? 'https:' + value
-          : /^[a-z][a-z\d+.-]*:/i.test(value)
-            ? value
-            : 'https://' + value,
-      );
-      return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
-    } catch {
-      return null;
-    }
-  }
+  readonly websiteUrl = safeHttpUrl;
   canManage(company: Company) {
     return (
       company.createdById === this.store.api.session()?.userId &&

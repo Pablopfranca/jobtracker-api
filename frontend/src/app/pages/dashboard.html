@@ -73,7 +73,13 @@
             </time>
           </td>
           <td data-label="Etapa atual">
-            <span class="status-badge">{{ a.stageName }}</span>
+            <span
+              class="status-badge"
+              [class.status-final]="a.finalStage"
+              [class.status-progress]="!a.finalStage"
+            >
+              {{ a.stageName }}
+            </span>
           </td>
           <td data-label="Ações">
             <div class="actions row-actions">
@@ -105,34 +111,18 @@
       } @empty {
         <tr>
           <td colspan="5" class="empty-cell">
-            <div class="empty-state">
-              <span class="empty-symbol" aria-hidden="true">↗</span>
-              <h3>
-                {{
-                  store.busy()
-                    ? 'Carregando candidaturas…'
-                    : listing.hasFilters()
-                      ? 'Nenhuma candidatura encontrada'
-                      : 'Sua próxima oportunidade começa aqui'
-                }}
-              </h3>
-              <p>
-                {{
-                  store.busy()
-                    ? 'Aguarde enquanto buscamos seus dados.'
-                    : listing.hasFilters()
-                      ? 'Altere a busca ou os filtros para encontrar candidaturas.'
-                      : 'Cadastre sua primeira candidatura para acompanhar cada etapa do processo.'
-                }}
-              </p>
-              @if (!store.busy()) {
-                @if (listing.hasFilters()) {
-                  <button (click)="listing.clearFilters()">Limpar busca e filtros</button>
-                } @else {
-                  <button (click)="open()">Cadastrar candidatura</button>
-                }
-              }
-            </div>
+            <app-empty-state
+              [list]="listing"
+              [loading]="store.busy()"
+              symbol="↗"
+              loadingTitle="Carregando candidaturas…"
+              filteredTitle="Nenhuma candidatura encontrada"
+              filteredMessage="Altere a busca ou os filtros para encontrar candidaturas."
+              emptyTitle="Sua próxima oportunidade começa aqui"
+              emptyMessage="Cadastre sua primeira candidatura para acompanhar cada etapa do processo."
+              actionLabel="Cadastrar candidatura"
+              (action)="open()"
+            />
           </td>
         </tr>
       }
@@ -146,6 +136,7 @@
     <h2 id="application-title">Nova candidatura</h2>
     <button
       type="button"
+      class="icon-button"
       aria-label="Fechar cadastro de candidatura"
       (click)="close()"
       [disabled]="store.busy()"
@@ -159,7 +150,7 @@
   @if (!store.companies().length) {
     <p class="muted">Para criar uma candidatura, cadastre uma empresa.</p>
     <div class="actions">
-      <a routerLink="/empresas">Cadastrar empresa</a>
+      <a class="button-link primary" routerLink="/empresas">Cadastrar empresa</a>
     </div>
   } @else {
     <form #applicationForm="ngForm" (ngSubmit)="create()">
@@ -185,7 +176,7 @@
           [required]="true"
         />
       </label>
-      <p>Etapa inicial: {{ store.stages()[0]?.name || 'Candidatura Enviada' }}</p>
+      <p class="muted">Etapa inicial: {{ store.stages()[0]?.name || 'Candidatura Enviada' }}</p>
       <label>
         Data da candidatura
         <input type="date" name="appliedAt" [(ngModel)]="application.appliedAt" required />

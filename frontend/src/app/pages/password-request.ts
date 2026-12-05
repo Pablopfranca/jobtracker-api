@@ -13,6 +13,9 @@ import { TrackerStore } from '../tracker.store';
       <h1>Informe seu e-mail</h1>
       <p>Se houver uma conta cadastrada, enviaremos instruções para redefinir a senha.</p>
 
+      @if (store.error()) {
+        <p class="error" role="alert">{{ store.error() }}</p>
+      }
       @if (success()) {
         <p class="success" role="status">{{ success() }}</p>
       } @else {
@@ -26,6 +29,7 @@ import { TrackerStore } from '../tracker.store';
               required
               email
               autocomplete="email"
+              [disabled]="busy()"
             />
           </label>
           <button class="primary" type="submit" [disabled]="form.invalid || busy()">
@@ -33,11 +37,7 @@ import { TrackerStore } from '../tracker.store';
           </button>
         </form>
       }
-
-      @if (store.error()) {
-        <p class="error" role="alert">{{ store.error() }}</p>
-      }
-      <button type="button" class="link" [routerLink]="['/']">Voltar ao login</button>
+      <a class="button-link link" routerLink="/">Voltar ao login</a>
     </section>
   `,
 })

@@ -10,16 +10,15 @@
 input {
   box-sizing: border-box;
   width: 100%;
-  height: 44px;
+  height: var(--control-height);
   padding: 11px 38px 11px 13px;
-  border: 1px solid #d5dfec;
-  border-radius: 9px;
-  background: #fff;
-  color: #243751;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-ink);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-lg);
   line-height: 20px;
-  box-shadow: 0 1px 2px #17243b05;
   text-overflow: ellipsis;
   transition:
     border-color 0.15s,
@@ -33,8 +32,7 @@ input::placeholder {
   font-weight: 400;
 }
 input:hover:enabled {
-  border-color: #9aafcd;
-  background: #fcfdff;
+  border-color: var(--color-border-hover);
 }
 input:focus {
   outline: none;
@@ -51,15 +49,15 @@ input:focus {
 }
 .is-open .chevron {
   transform: rotate(180deg);
-  color: #2257bc;
+  color: var(--color-primary);
 }
 .is-disabled input {
   background: #f1f5f9;
   color: #8795a9;
-  cursor: wait;
+  cursor: not-allowed;
 }
 :host.ng-invalid.ng-touched input {
-  border-color: #c64c62;
+  border-color: var(--color-danger);
 }
 .select-popup {
   position: fixed;
@@ -67,22 +65,22 @@ input:focus {
   box-sizing: border-box;
   margin: 0;
   padding: 5px;
-  border: 1px solid #dae3ef;
-  border-radius: 11px;
-  background: white;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
   box-shadow:
     0 12px 32px #17243b24,
     0 2px 6px #17243b0a;
   overflow-y: auto;
   overscroll-behavior: contain;
   font-family: inherit;
-  color: #243751;
+  color: var(--color-ink);
 }
 .search-hint {
   padding: 8px 10px 10px;
-  color: #64748b;
-  font-size: 11px;
-  border-bottom: 1px solid #edf1f7;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+  border-bottom: 1px solid var(--color-border-soft);
   margin-bottom: 4px;
   line-height: 1.5;
 }
@@ -99,18 +97,18 @@ li {
   min-height: 40px;
   padding: 9px 11px;
   box-sizing: border-box;
-  border-radius: 6px;
+  border-radius: var(--radius-small);
   cursor: pointer;
-  font-size: 13px;
+  font-size: var(--text-md);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
 .active-option {
-  background: #f0f5ff;
+  background: var(--color-primary-soft);
   color: #234d95;
 }
 .selected-option {
-  color: #2257bc;
+  color: var(--color-primary);
   font-weight: 600;
 }
 .checkmark {
@@ -120,8 +118,8 @@ li {
   padding: 18px 12px;
   margin: 0;
   text-align: center;
-  font-size: 13px;
-  color: #64748b;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
   line-height: 1.6;
 }
 @media (prefers-reduced-motion: reduce) {

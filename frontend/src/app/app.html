@@ -89,7 +89,7 @@
         Empresas
       </a>
       @if (store.api.session()?.role === 'SUPER_ADMIN') {
-        <details class="navigation-group" [open]="router.url.startsWith('/admin/')">
+        <details class="navigation-group" [open]="adminArea()">
           <summary>
             <svg
               viewBox="0 0 24 24"
@@ -140,20 +140,18 @@
     </nav>
   }
   <main class="app-content" [inert]="!!store.api.session() && mobile() && sidebarOpen()">
-    @if (store.error()) {
+    @if (store.error() && store.api.session() && !publicPage()) {
       <p class="error" role="alert">{{ store.error() }}</p>
     }
-    @if (
-      !store.api.session() &&
-      !router.url.startsWith('/recuperar-senha') &&
-      !router.url.startsWith('/redefinir-senha') &&
-      !router.url.startsWith('/confirmar-email')
-    ) {
+    @if (!store.api.session() && !publicPage()) {
       <section class="auth">
         <p class="eyebrow">ACOMPANHE SUA JORNADA</p>
         <h1>{{ store.register ? 'Crie sua conta' : 'Bem-vindo de volta' }}</h1>
         <p>Organize empresas, etapas e candidaturas em um só lugar.</p>
-        <form #auth="ngForm" (ngSubmit)="showPassword = false; store.login()">
+        @if (store.error()) {
+          <p class="error" role="alert">{{ store.error() }}</p>
+        }
+        <form #auth="ngForm" (ngSubmit)="store.login()">
           @if (store.register) {
             <label>
               Nome
@@ -163,6 +161,7 @@
                 required
                 maxlength="120"
                 autocomplete="name"
+                [disabled]="store.busy()"
               />
             </label>
           }
@@ -175,61 +174,31 @@
               required
               email
               autocomplete="email"
+              [disabled]="store.busy()"
             />
           </label>
-          <div class="password-control">
-            <label for="auth-password">Senha</label>
-            <div class="password-input">
-              <input
-                name="password"
-                [type]="showPassword ? 'text' : 'password'"
-                id="auth-password"
-                [(ngModel)]="store.credentials.password"
-                required
-                [minlength]="store.register ? 8 : 1"
-                [autocomplete]="store.register ? 'new-password' : 'current-password'"
-              />
-              <button
-                type="button"
-                (click)="showPassword = !showPassword"
-                [attr.aria-pressed]="showPassword"
-                aria-controls="auth-password"
-                [attr.aria-label]="showPassword ? 'Ocultar senha' : 'Mostrar senha'"
-                [disabled]="store.busy()"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
-                  <circle cx="12" cy="12" r="3" />
-                  @if (showPassword) {
-                    <path d="m3 3 18 18" />
-                  }
-                </svg>
-              </button>
-            </div>
-          </div>
+          <app-password-field
+            name="password"
+            label="Senha"
+            [(ngModel)]="store.credentials.password"
+            required
+            [minlength]="store.register ? 8 : 1"
+            [autocomplete]="store.register ? 'new-password' : 'current-password'"
+            [disabled]="store.busy()"
+          />
           <button class="primary" [disabled]="auth.invalid || store.busy()">
             {{ store.busy() ? 'Aguarde…' : store.register ? 'Criar conta' : 'Entrar' }}
           </button>
         </form>
         @if (!store.register) {
-          <button
-            type="button"
-            class="link"
-            [routerLink]="['/recuperar-senha']"
-            [disabled]="store.busy()"
-          >
-            Esqueci minha senha
-          </button>
+          <a class="button-link link" routerLink="/recuperar-senha">Esqueci minha senha</a>
         }
-        <button class="link" (click)="store.register = !store.register" [disabled]="store.busy()">
+        <button
+          type="button"
+          class="link"
+          (click)="store.register = !store.register"
+          [disabled]="store.busy()"
+        >
           {{ store.register ? 'Já tenho uma conta' : 'Quero me cadastrar' }}
         </button>
       </section>

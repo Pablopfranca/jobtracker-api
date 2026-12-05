@@ -7,6 +7,7 @@ import { TrackerStore } from '../tracker.store';
 import { Select } from '../shared/select';
 import { ApplicationActivity } from './application-activity';
 import { HttpErrorResponse } from '@angular/common/http';
+import { safeHttpUrl } from '../shared/url';
 
 @Component({
   imports: [FormsModule, RouterLink, Select, ApplicationActivity],
@@ -16,14 +17,16 @@ import { HttpErrorResponse } from '@angular/common/http';
         <p class="eyebrow">CANDIDATURA</p>
         <h1>{{ readOnly() ? 'Visualizar candidatura' : 'Editar candidatura' }}</h1>
       </div>
-      <a routerLink="/">Voltar às candidaturas</a>
+      <a class="button-link" routerLink="/">Voltar às candidaturas</a>
     </div>
     @if (loading()) {
-      <p role="status">Carregando candidatura…</p>
+      <p class="loading-state" role="status">Carregando candidatura…</p>
     }
     @if (!loading() && loadError()) {
       <p class="error" role="alert">{{ loadError() }}</p>
-      <button type="button" (click)="retry.update(increment)">Tentar novamente</button>
+      <div class="actions">
+        <button type="button" (click)="retry.update(increment)">Tentar novamente</button>
+      </div>
     }
     @if (!loading() && application; as a) {
       <section class="detail-panel">
@@ -35,13 +38,27 @@ import { HttpErrorResponse } from '@angular/common/http';
             <dt>Empresa</dt>
             <dd>{{ a.companyName }}</dd>
             <dt>Etapa</dt>
-            <dd>{{ a.stageName }}</dd>
+            <dd>
+              <span
+                class="status-badge"
+                [class.status-final]="a.finalStage"
+                [class.status-progress]="!a.finalStage"
+              >
+                {{ a.stageName }}
+              </span>
+            </dd>
             <dt>Data da candidatura</dt>
             <dd>{{ a.appliedAt.split('-').reverse().join('/') }}</dd>
             <dt>Salário</dt>
-            <dd>{{ a.salary ?? 'Não informado' }}</dd>
+            <dd>{{ formatSalary(a.salary) }}</dd>
             <dt>Link da vaga</dt>
-            <dd>{{ a.jobUrl || 'Não informado' }}</dd>
+            <dd>
+              @if (jobLink(a.jobUrl); as link) {
+                <a [href]="link" target="_blank" rel="noopener noreferrer">{{ a.jobUrl }}</a>
+              } @else {
+                {{ a.jobUrl || 'Não informado' }}
+              }
+            </dd>
             <dt>Descrição</dt>
             <dd class="preserve-lines">{{ a.description || 'Não informada' }}</dd>
           </dl>
@@ -89,7 +106,13 @@ import { HttpErrorResponse } from '@angular/common/http';
               </label>
               <label>
                 Link da vaga
-                <input name="jobUrl" [(ngModel)]="a.jobUrl" maxlength="1000" />
+                <input
+                  name="jobUrl"
+                  [(ngModel)]="a.jobUrl"
+                  maxlength="1000"
+                  inputmode="url"
+                  placeholder="https://"
+                />
               </label>
               <label class="detail-form-wide">
                 Descrição
@@ -97,7 +120,7 @@ import { HttpErrorResponse } from '@angular/common/http';
               </label>
             </fieldset>
             <div class="actions modal-actions">
-              <a routerLink="/">Cancelar</a>
+              <a class="button-link" routerLink="/">Cancelar</a>
               <button class="primary" [disabled]="form.invalid || store.busy()">
                 {{ store.busy() ? 'Salvando…' : 'Salvar alterações' }}
               </button>
@@ -122,6 +145,15 @@ export class ApplicationDetail {
   readonly loadError = signal('');
   readonly retry = signal(0);
   readonly increment = (value: number) => value + 1;
+  readonly jobLink = safeHttpUrl;
+  formatSalary(value: number | null) {
+    return value === null || value === undefined
+      ? 'Não informado'
+      : Number(value).toLocaleString('pt-BR', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+  }
   private readonly original = signal<Application | null>(null);
   application: Application | null = null;
   readonly companyOptions = computed(() => {

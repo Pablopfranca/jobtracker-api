@@ -8,9 +8,19 @@ import { DeleteDialog } from '../shared/delete-dialog';
 import { Application } from '../api';
 import { ListPagination, ListToolbar } from '../shared/list-controls';
 import { ListState, compareText } from '../shared/list-state';
+import { EmptyState } from '../shared/empty-state';
 
 @Component({
-  imports: [FormsModule, RouterLink, DatePipe, Select, DeleteDialog, ListToolbar, ListPagination],
+  imports: [
+    FormsModule,
+    RouterLink,
+    DatePipe,
+    Select,
+    DeleteDialog,
+    ListToolbar,
+    ListPagination,
+    EmptyState,
+  ],
   templateUrl: './dashboard.html',
 })
 export class Dashboard {

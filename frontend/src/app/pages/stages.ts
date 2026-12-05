@@ -5,16 +5,17 @@ import { Stage } from '../api';
 import { TrackerStore } from '../tracker.store';
 import { ListPagination, ListToolbar } from '../shared/list-controls';
 import { ListState, compareText } from '../shared/list-state';
+import { EmptyState } from '../shared/empty-state';
 
 @Component({
-  imports: [FormsModule, RouterLink, ListToolbar, ListPagination],
+  imports: [FormsModule, RouterLink, ListToolbar, ListPagination, EmptyState],
   template: `
     <div class="heading">
       <div>
         <p class="eyebrow">ADMINISTRAÇÃO</p>
         <h1>Moderação de etapas</h1>
       </div>
-      <a routerLink="/">Voltar às candidaturas</a>
+      <a class="button-link" routerLink="/">Voltar às candidaturas</a>
     </div>
     <section
       class="list-panel"
@@ -37,26 +38,38 @@ import { ListState, compareText } from '../shared/list-state';
         <caption class="sr-only">Catálogo compartilhado de etapas</caption>
         <thead>
           <tr>
-            <th>Ordem</th>
-            <th>Etapa</th>
-            <th>Tipo</th>
-            <th>Status</th>
-            <th>Ações</th>
+            <th scope="col" class="order-column">Ordem</th>
+            <th scope="col">Etapa</th>
+            <th scope="col">Tipo</th>
+            <th scope="col">Status</th>
+            <th scope="col">Ações</th>
           </tr>
         </thead>
         <tbody>
           @for (stage of listing.rows(); track stage.id) {
             <tr>
-              <td data-label="Ordem">{{ stage.position + 1 }}</td>
-              <td data-label="Etapa">
-                <span
-                  class="color-swatch"
-                  [style.background-color]="stage.color"
-                  aria-hidden="true"
-                ></span>
-                {{ stage.name }}
+              <td data-label="Ordem">
+                <span class="order-number">{{ stage.position + 1 }}</span>
               </td>
-              <td data-label="Tipo">{{ stage.isFinal ? 'Etapa final' : 'Em andamento' }}</td>
+              <td data-label="Etapa">
+                <div class="item-identity">
+                  <span
+                    class="color-swatch"
+                    [style.background-color]="stage.color"
+                    aria-hidden="true"
+                  ></span>
+                  <span class="item-title">{{ stage.name }}</span>
+                </div>
+              </td>
+              <td data-label="Tipo">
+                <span
+                  class="status-badge"
+                  [class.status-final]="stage.isFinal"
+                  [class.status-progress]="!stage.isFinal"
+                >
+                  {{ stage.isFinal ? 'Etapa final' : 'Em andamento' }}
+                </span>
+              </td>
               <td data-label="Status">
                 <button
                   type="button"
@@ -90,7 +103,16 @@ import { ListState, compareText } from '../shared/list-state';
           } @empty {
             <tr>
               <td colspan="5" class="empty-cell">
-                {{ loading() ? 'Carregando etapas…' : 'Nenhuma etapa encontrada.' }}
+                <app-empty-state
+                  [list]="listing"
+                  [loading]="loading()"
+                  symbol="▦"
+                  loadingTitle="Carregando etapas…"
+                  filteredTitle="Nenhuma etapa encontrada"
+                  filteredMessage="Altere a busca para encontrar etapas."
+                  emptyTitle="Nenhuma etapa encontrada"
+                  emptyMessage="Não há etapas cadastradas no catálogo compartilhado."
+                />
               </td>
             </tr>
           }
@@ -103,6 +125,7 @@ import { ListState, compareText } from '../shared/list-state';
         <h2 id="stage-title">Editar etapa</h2>
         <button
           type="button"
+          class="icon-button"
           (click)="close()"
           aria-label="Fechar edição"
           [disabled]="store.busy()"
@@ -141,7 +164,9 @@ import { ListState, compareText } from '../shared/list-state';
         </fieldset>
         <div class="actions modal-actions">
           <button type="button" (click)="close()" [disabled]="store.busy()">Cancelar</button>
-          <button class="primary" [disabled]="form.invalid || store.busy()">Salvar etapa</button>
+          <button class="primary" [disabled]="form.invalid || store.busy()">
+            {{ store.busy() ? 'Salvando…' : 'Salvar etapa' }}
+          </button>
         </div>
       </form>
     </dialog>

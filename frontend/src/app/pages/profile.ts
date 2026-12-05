@@ -2,9 +2,10 @@ import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TrackerStore } from '../tracker.store';
+import { PasswordField } from '../shared/password-field';
 
 @Component({
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, PasswordField],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
 })
@@ -27,9 +28,6 @@ export class Profile {
   currentPassword = '';
   newPassword = '';
   passwordConfirmation = '';
-  showCurrentPassword = false;
-  showNewPassword = false;
-  showPasswordConfirmation = false;
 
   constructor() {
     void this.load();
@@ -108,9 +106,6 @@ export class Profile {
       this.currentPassword = '';
       this.newPassword = '';
       this.passwordConfirmation = '';
-      this.showCurrentPassword = false;
-      this.showNewPassword = false;
-      this.showPasswordConfirmation = false;
       form.resetForm();
       this.success.set(response.message);
     } catch (error) {

@@ -5,9 +5,11 @@ import { Api, Company } from '../api';
 import { ListPagination, ListToolbar } from '../shared/list-controls';
 import { ListState, compareText } from '../shared/list-state';
 import { approvalFilter, companySearchText, companySorts } from '../shared/company-list';
+import { EmptyState } from '../shared/empty-state';
+import { safeHttpUrl } from '../shared/url';
 
 @Component({
-  imports: [FormsModule, ListToolbar, ListPagination],
+  imports: [FormsModule, ListToolbar, ListPagination, EmptyState],
   template: `
     <div class="heading">
       <div>
@@ -19,7 +21,7 @@ import { approvalFilter, companySearchText, companySorts } from '../shared/compa
       </button>
     </div>
     @if (notice()) {
-      <p class="notice" role="status" aria-live="polite">{{ notice() }}</p>
+      <p class="success" role="status" aria-live="polite">{{ notice() }}</p>
     }
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
@@ -37,15 +39,16 @@ import { approvalFilter, companySearchText, companySorts } from '../shared/compa
         [disabled]="reviewingId() !== null || rejectingId() !== null"
       />
       @if (loading() && pending().length === 0) {
-        <p role="status">Carregando cadastros…</p>
+        <p class="loading-state" role="status">Carregando cadastros…</p>
       } @else if (pendingListing.total() === 0) {
-        <p class="empty-state">
-          {{
-            pendingListing.hasFilters()
-              ? 'Nenhum cadastro encontrado. Altere a busca ou os filtros.'
-              : 'Não há cadastros pendentes para analisar.'
-          }}
-        </p>
+        <app-empty-state
+          [list]="pendingListing"
+          symbol="✓"
+          filteredTitle="Nenhum cadastro encontrado"
+          filteredMessage="Altere a busca ou os filtros para encontrar cadastros."
+          emptyTitle="Tudo em dia"
+          emptyMessage="Não há cadastros pendentes para analisar."
+        />
       } @else {
         <div class="review-list">
           @for (company of pendingListing.rows(); track company.id) {
@@ -164,7 +167,13 @@ import { approvalFilter, companySearchText, companySorts } from '../shared/compa
       />
     </section>
     <section aria-labelledby="reviewed-heading">
-      <h2 id="reviewed-heading">Cadastros já analisados</h2>
+      <div class="section-heading">
+        <div>
+          <h2 id="reviewed-heading">Cadastros já analisados</h2>
+          <p class="muted">Histórico das aprovações e rejeições realizadas.</p>
+        </div>
+        <span class="count-badge">{{ reviewed().length }}</span>
+      </div>
       <app-list-toolbar [list]="reviewedListing" />
       @if (reviewedListing.total()) {
         <ul class="reviewed-list">
@@ -185,13 +194,14 @@ import { approvalFilter, companySearchText, companySorts } from '../shared/compa
           }
         </ul>
       } @else {
-        <p class="muted">
-          {{
-            reviewedListing.hasFilters()
-              ? 'Nenhum cadastro encontrado. Altere a busca ou os filtros.'
-              : 'Ainda não há cadastros analisados.'
-          }}
-        </p>
+        <app-empty-state
+          [list]="reviewedListing"
+          symbol="▦"
+          filteredTitle="Nenhum cadastro encontrado"
+          filteredMessage="Altere a busca ou os filtros para encontrar cadastros."
+          emptyTitle="Nenhum cadastro analisado"
+          emptyMessage="Ainda não há cadastros analisados."
+        />
       }
       <app-list-pagination [list]="reviewedListing" />
     </section>
@@ -314,14 +324,7 @@ export class AdminCompanies {
     );
   }
 
-  websiteUrl(website: string) {
-    try {
-      const url = new URL(/^[a-z][a-z\d+.-]*:/i.test(website) ? website : `https://${website}`);
-      return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
-    } catch {
-      return null;
-    }
-  }
+  readonly websiteUrl = safeHttpUrl;
 
   statusLabel(status: string) {
     return (

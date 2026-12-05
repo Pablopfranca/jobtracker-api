@@ -11,6 +11,9 @@ import { TrackerStore } from '../tracker.store';
       <p class="eyebrow">CONFIRMAÇÃO DE E-MAIL</p>
       <h1>Alteração de endereço</h1>
 
+      @if (store.error()) {
+        <p class="error" role="alert">{{ store.error() }}</p>
+      }
       @if (!token) {
         <p class="error" role="alert">O link não contém um token válido.</p>
       } @else if (success()) {
@@ -22,11 +25,7 @@ import { TrackerStore } from '../tracker.store';
           {{ busy() ? 'Confirmando…' : 'Confirmar novo e-mail' }}
         </button>
       }
-
-      @if (store.error()) {
-        <p class="error" role="alert">{{ store.error() }}</p>
-      }
-      <button type="button" class="link" [routerLink]="['/']">Ir para o login</button>
+      <a class="button-link link" routerLink="/">Ir para o login</a>
     </section>
   `,
 })

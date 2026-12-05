@@ -12,12 +12,12 @@ summary {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  min-height: 44px;
+  min-height: var(--control-height);
   padding: 4px 12px 4px 4px;
-  border: 1px solid #dce3ee;
+  border: 1px solid var(--color-border);
   border-radius: 28px;
-  background: #eff4ff;
-  color: #2257bc;
+  background: var(--color-primary-tint);
+  color: var(--color-primary);
   cursor: pointer;
   list-style: none;
 }
@@ -28,8 +28,8 @@ summary::-webkit-details-marker {
 
 summary:hover,
 details[open] summary {
-  border-color: #93b4f4;
-  background: #eaf0fc;
+  border-color: var(--color-focus);
+  background: var(--color-primary-soft);
 }
 
 .profile-avatar {
@@ -46,7 +46,7 @@ details[open] summary {
 .profile-name {
   max-width: min(180px, 30vw);
   overflow: hidden;
-  font-size: 14px;
+  font-size: var(--text-md);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -83,29 +83,29 @@ details[open] .menu-chevron {
   width: min(280px, calc(100vw - 48px));
   box-sizing: border-box;
   padding: 8px;
-  border: 1px solid #dce3ee;
-  border-radius: 12px;
-  background: white;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-surface);
+  background: var(--color-surface);
   box-shadow: 0 12px 36px #17243b1f;
 }
 
 .user-identity {
   padding: 10px 12px 14px;
   margin-bottom: 4px;
-  border-bottom: 1px solid #e7edf5;
+  border-bottom: 1px solid var(--color-border-soft);
   overflow-wrap: anywhere;
 }
 
 .user-name {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--text-md);
   font-weight: 600;
 }
 
 .user-email {
   margin: 6px 0 0;
-  color: #64748b;
-  font-size: 12px;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
 }
 
 .user-options button,
@@ -116,7 +116,7 @@ details[open] .menu-chevron {
   padding: 12px;
   text-align: left;
   box-sizing: border-box;
-  border-radius: 6px;
+  border-radius: var(--radius-small);
   font: inherit;
   text-decoration: none;
 }
@@ -127,5 +127,5 @@ details[open] .menu-chevron {
 
 .user-options button:hover:enabled,
 .user-options a:hover {
-  background: #f1f5fc;
+  background: var(--color-page);
 }

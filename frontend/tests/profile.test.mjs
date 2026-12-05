@@ -36,6 +36,7 @@ async function fixture(overrides = {}) {
     if (name === '@angular/forms') return { FormsModule: class {} };
     if (name === '@angular/router') return { Router, RouterLink: class {} };
     if (name === '../tracker.store') return { TrackerStore: class {} };
+    if (name === '../shared/password-field') return { PasswordField: class {} };
     throw new Error(`Unexpected dependency: ${name}`);
   });
   const component = new exports.Profile();

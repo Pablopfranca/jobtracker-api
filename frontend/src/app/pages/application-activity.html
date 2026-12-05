@@ -1,10 +1,12 @@
 <section class="detail-panel" aria-labelledby="history-title">
   <h2 id="history-title">Linha do tempo</h2>
   @if (historyLoading()) {
-    <p role="status">Carregando linha do tempo…</p>
+    <p class="loading-state" role="status">Carregando linha do tempo…</p>
   } @else if (historyError()) {
     <p class="error" role="alert">{{ historyError() }}</p>
-    <button type="button" (click)="loadHistory()">Tentar novamente</button>
+    <div class="actions">
+      <button type="button" (click)="loadHistory()">Tentar novamente</button>
+    </div>
   } @else {
     <ol class="timeline">
       @for (event of history(); track event.id) {
@@ -25,7 +27,7 @@
           }
         </li>
       } @empty {
-        <li>Nenhuma alteração registrada.</li>
+        <li class="muted">Nenhuma alteração registrada.</li>
       }
     </ol>
   }
@@ -34,10 +36,12 @@
 <section class="detail-panel" aria-labelledby="notes-title" [attr.aria-busy]="pending()">
   <h2 id="notes-title">Observações</h2>
   @if (notesLoading()) {
-    <p role="status">Carregando observações…</p>
+    <p class="loading-state" role="status">Carregando observações…</p>
   } @else if (notesError()) {
     <p class="error" role="alert">{{ notesError() }}</p>
-    <button type="button" (click)="loadNotes()">Tentar novamente</button>
+    <div class="actions">
+      <button type="button" (click)="loadNotes()">Tentar novamente</button>
+    </div>
   } @else {
     <form #newNote="ngForm" (ngSubmit)="saveNote(newNote)">
       <label>
@@ -93,7 +97,7 @@
             </form>
           } @else {
             <p class="preserve-lines">{{ note.content }}</p>
-            <div class="actions">
+            <div class="actions row-actions">
               <button type="button" (click)="startEditing(note)" [disabled]="pending()">
                 Editar observação
               </button>
@@ -108,7 +112,7 @@
             </div>
           }
           @if (deletingId() === note.id) {
-            <div role="group" aria-label="Confirmar exclusão da observação">
+            <div class="confirm-box" role="group" aria-label="Confirmar exclusão da observação">
               <p>Excluir esta observação permanentemente?</p>
               <div class="actions">
                 <button
@@ -127,7 +131,7 @@
           }
         </li>
       } @empty {
-        <li>Nenhuma observação registrada. Adicione a primeira observação.</li>
+        <li class="muted">Nenhuma observação registrada. Adicione a primeira observação.</li>
       }
     </ul>
   }
