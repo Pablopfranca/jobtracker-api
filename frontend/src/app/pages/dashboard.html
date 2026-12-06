@@ -5,9 +5,11 @@
   </div>
   <div class="actions">
     <button (click)="store.refresh()" [disabled]="store.busy()">
+      <app-icon name="refresh" [size]="16" [class.spin]="store.busy()" />
       {{ store.busy() ? 'Carregando…' : 'Atualizar' }}
     </button>
     <button class="primary" (click)="open()" [disabled]="store.busy()">
+      <app-icon name="plus" [size]="16" />
       Cadastrar candidatura
     </button>
   </div>
@@ -15,16 +17,25 @@
 @if (store.summary(); as s) {
   <div class="stats">
     <article>
-      <span>Total</span>
-      <strong>{{ s.totalApplications }}</strong>
+      <span class="stat-icon"><app-icon name="briefcase" [size]="24" /></span>
+      <div>
+        <span class="stat-label">Total</span>
+        <strong>{{ s.totalApplications }}</strong>
+      </div>
     </article>
     <article>
-      <span>Em andamento</span>
-      <strong>{{ s.activeApplications }}</strong>
+      <span class="stat-icon tone-warning"><app-icon name="trending-up" [size]="24" /></span>
+      <div>
+        <span class="stat-label">Em andamento</span>
+        <strong>{{ s.activeApplications }}</strong>
+      </div>
     </article>
     <article>
-      <span>Finalizadas</span>
-      <strong>{{ s.finalApplications }}</strong>
+      <span class="stat-icon tone-success"><app-icon name="flag" [size]="24" /></span>
+      <div>
+        <span class="stat-label">Finalizadas</span>
+        <strong>{{ s.finalApplications }}</strong>
+      </div>
     </article>
   </div>
 }
@@ -55,7 +66,11 @@
         <tr>
           <td data-label="Vaga">
             <div class="item-identity">
-              <span class="item-avatar" aria-hidden="true">
+              <span
+                class="item-avatar"
+                [style.--avatar-hue]="avatarHue(a.companyName)"
+                aria-hidden="true"
+              >
                 {{ a.jobTitle.slice(0, 1).toUpperCase() }}
               </span>
               <div>
@@ -78,6 +93,7 @@
               [class.status-final]="a.finalStage"
               [class.status-progress]="!a.finalStage"
             >
+              <span class="status-dot"></span>
               {{ a.stageName }}
             </span>
           </td>
@@ -88,6 +104,7 @@
                 [routerLink]="['/candidaturas', a.id]"
                 [attr.aria-label]="'Visualizar ' + a.jobTitle"
               >
+                <app-icon name="eye" [size]="16" />
                 Visualizar
               </a>
               <a
@@ -95,6 +112,7 @@
                 [routerLink]="['/candidaturas', a.id, 'editar']"
                 [attr.aria-label]="'Editar ' + a.jobTitle"
               >
+                <app-icon name="pencil" [size]="16" />
                 Editar
               </a>
               <button
@@ -103,6 +121,7 @@
                 [disabled]="store.busy()"
                 [attr.aria-label]="'Excluir ' + a.jobTitle"
               >
+                <app-icon name="trash" [size]="16" />
                 Excluir
               </button>
             </div>
@@ -114,7 +133,7 @@
             <app-empty-state
               [list]="listing"
               [loading]="store.busy()"
-              symbol="↗"
+              icon="briefcase"
               loadingTitle="Carregando candidaturas…"
               filteredTitle="Nenhuma candidatura encontrada"
               filteredMessage="Altere a busca ou os filtros para encontrar candidaturas."
@@ -141,7 +160,7 @@
       (click)="close()"
       [disabled]="store.busy()"
     >
-      ✕
+      <app-icon name="x" [size]="18" />
     </button>
   </div>
   @if (store.error()) {

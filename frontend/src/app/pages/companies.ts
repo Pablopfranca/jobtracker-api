@@ -8,10 +8,12 @@ import { ListPagination, ListToolbar } from '../shared/list-controls';
 import { ListState } from '../shared/list-state';
 import { approvalFilter, companySearchText, companySorts } from '../shared/company-list';
 import { EmptyState } from '../shared/empty-state';
+import { Icon } from '../shared/icon';
+import { avatarHue } from '../shared/avatar';
 import { safeHttpUrl } from '../shared/url';
 
 @Component({
-  imports: [FormsModule, RouterLink, DeleteDialog, ListToolbar, ListPagination, EmptyState],
+  imports: [FormsModule, RouterLink, DeleteDialog, ListToolbar, ListPagination, EmptyState, Icon],
   template: `
     <div class="heading">
       <div>
@@ -19,8 +21,12 @@ import { safeHttpUrl } from '../shared/url';
         <h1>Empresas</h1>
       </div>
       <div class="actions">
-        <a class="button-link" routerLink="/">Voltar às candidaturas</a>
+        <a class="button-link" routerLink="/">
+          <app-icon name="arrow-left" [size]="16" />
+          Voltar às candidaturas
+        </a>
         <button class="primary" (click)="open()" [disabled]="store.busy()">
+          <app-icon name="plus" [size]="16" />
           Cadastrar empresa
         </button>
       </div>
@@ -50,7 +56,11 @@ import { safeHttpUrl } from '../shared/url';
             <tr>
               <td data-label="Empresa">
                 <div class="item-identity">
-                  <span class="item-avatar" aria-hidden="true">
+                  <span
+                    class="item-avatar"
+                    [style.--avatar-hue]="avatarHue(company.name)"
+                    aria-hidden="true"
+                  >
                     {{ company.name.slice(0, 1).toUpperCase() }}
                   </span>
                   <div>
@@ -80,6 +90,7 @@ import { safeHttpUrl } from '../shared/url';
                       rel="noopener noreferrer"
                       [attr.aria-label]="'Acessar site de ' + company.name + ' (abre em nova aba)'"
                     >
+                      <app-icon name="external-link" [size]="16" />
                       Acessar site
                     </a>
                   }
@@ -89,6 +100,7 @@ import { safeHttpUrl } from '../shared/url';
                       [disabled]="store.busy()"
                       [attr.aria-label]="'Editar ' + company.name"
                     >
+                      <app-icon name="pencil" [size]="16" />
                       Editar
                     </button>
                     <button
@@ -97,6 +109,7 @@ import { safeHttpUrl } from '../shared/url';
                       [disabled]="store.busy()"
                       [attr.aria-label]="'Excluir ' + company.name"
                     >
+                      <app-icon name="trash" [size]="16" />
                       Excluir
                     </button>
                   }
@@ -109,7 +122,7 @@ import { safeHttpUrl } from '../shared/url';
                 <app-empty-state
                   [list]="listing"
                   [loading]="store.busy()"
-                  symbol="▦"
+                  icon="building"
                   loadingTitle="Carregando empresas…"
                   filteredTitle="Nenhuma empresa encontrada"
                   filteredMessage="Altere a busca ou os filtros para encontrar empresas."
@@ -136,7 +149,7 @@ import { safeHttpUrl } from '../shared/url';
           (click)="close()"
           [disabled]="store.busy()"
         >
-          ✕
+          <app-icon name="x" [size]="18" />
         </button>
       </div>
       @if (store.error()) {
@@ -245,9 +258,13 @@ export class Companies {
       else await this.store.api.post('/companies', this.company);
       this.dialog.nativeElement.close();
       await this.store.load();
+      this.store.notify(
+        this.editingId ? 'Empresa atualizada com sucesso.' : 'Empresa cadastrada com sucesso.',
+      );
     });
   }
   readonly websiteUrl = safeHttpUrl;
+  readonly avatarHue = avatarHue;
   canManage(company: Company) {
     return (
       company.createdById === this.store.api.session()?.userId &&

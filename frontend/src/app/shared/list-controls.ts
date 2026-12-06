@@ -1,10 +1,11 @@
 import { Component, input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Icon } from './icon';
 import { ListState } from './list-state';
 
 @Component({
   selector: 'app-list-toolbar',
-  imports: [FormsModule],
+  imports: [FormsModule, Icon],
   template: `
     <div
       class="list-toolbar"
@@ -13,14 +14,17 @@ import { ListState } from './list-state';
     >
       <label class="list-search">
         Buscar
-        <input
-          type="search"
-          [attr.aria-label]="'Buscar em ' + list().config.label"
-          placeholder="Digite para buscar"
-          [ngModel]="list().query()"
-          (ngModelChange)="list().setQuery($event)"
-          [disabled]="disabled()"
-        />
+        <span class="search-input">
+          <app-icon name="search" [size]="18" />
+          <input
+            type="search"
+            [attr.aria-label]="'Buscar em ' + list().config.label"
+            placeholder="Digite para buscar"
+            [ngModel]="list().query()"
+            (ngModelChange)="list().setQuery($event)"
+            [disabled]="disabled()"
+          />
+        </span>
       </label>
       @for (filter of list().filterOptions(); track filter.key) {
         <label>
@@ -51,6 +55,7 @@ import { ListState } from './list-state';
       </label>
       @if (list().hasFilters()) {
         <button type="button" (click)="list().clearFilters()" [disabled]="disabled()">
+          <app-icon name="x" [size]="16" />
           Limpar busca e filtros
         </button>
       }
@@ -64,7 +69,7 @@ export class ListToolbar<T> {
 
 @Component({
   selector: 'app-list-pagination',
-  imports: [FormsModule],
+  imports: [FormsModule, Icon],
   template: `
     <div class="list-pagination">
       <p role="status" aria-live="polite" aria-atomic="true">
@@ -89,13 +94,14 @@ export class ListToolbar<T> {
           (click)="list().setPage(1)"
           [disabled]="disabled() || list().page() === 1"
         >
-          «
+          <app-icon name="chevrons-left" [size]="16" />
         </button>
         <button
           type="button"
           (click)="list().setPage(list().page() - 1)"
           [disabled]="disabled() || list().page() === 1"
         >
+          <app-icon name="chevron-left" [size]="16" />
           Anterior
         </button>
         <span>Página {{ list().page() }} de {{ list().pageCount() }}</span>
@@ -105,6 +111,7 @@ export class ListToolbar<T> {
           [disabled]="disabled() || list().page() === list().pageCount()"
         >
           Próxima
+          <app-icon name="chevron-right" [size]="16" />
         </button>
         <button
           type="button"
@@ -112,7 +119,7 @@ export class ListToolbar<T> {
           (click)="list().setPage(list().pageCount())"
           [disabled]="disabled() || list().page() === list().pageCount()"
         >
-          »
+          <app-icon name="chevrons-right" [size]="16" />
         </button>
       </nav>
     </div>

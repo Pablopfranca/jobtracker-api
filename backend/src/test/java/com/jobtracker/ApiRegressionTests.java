@@ -410,6 +410,34 @@ class ApiRegressionTests {
     }
 
     @Test
+    void accountMaintenanceEmailsLinkToLocalhostFrontend() throws Exception {
+        emailSender.clear();
+        String email = UUID.randomUUID() + "@example.com";
+        String token = register(email);
+
+        request(post("/api/auth/password-reset/request"), null, Map.of("email", email), 200);
+        assertTrue(
+                emailSender
+                        .getSentEmails()
+                        .get(0)
+                        .text()
+                        .startsWith(
+                                "Redefina sua senha pelo link: "
+                                        + "http://localhost:4200/redefinir-senha?token="));
+
+        String newEmail = UUID.randomUUID() + "@example.com";
+        request(post("/api/auth/me/email/request"), token, Map.of("email", newEmail), 200);
+        assertTrue(
+                emailSender
+                        .getSentEmails()
+                        .get(1)
+                        .text()
+                        .startsWith(
+                                "Confirme o novo e-mail pelo link: "
+                                        + "http://localhost:4200/confirmar-email?token="));
+    }
+
+    @Test
     void returnsClearUnauthorizedResponsesForInvalidCredentialsAndTokens() throws Exception {
         mvc.perform(
                         post("/api/auth/login")

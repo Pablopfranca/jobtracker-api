@@ -7,6 +7,9 @@ export class TrackerStore {
   readonly api = inject(Api);
   readonly busy = signal(false);
   readonly error = signal('');
+  /** Confirmação temporária de uma ação concluída com sucesso. */
+  readonly toast = signal('');
+  private toastTimer?: ReturnType<typeof setTimeout>;
   readonly applications = signal<Application[]>([]);
   readonly companies = signal<Company[]>([]);
   readonly stages = signal<Stage[]>([]);
@@ -28,6 +31,15 @@ export class TrackerStore {
     } finally {
       this.busy.set(false);
     }
+  }
+  notify(message: string) {
+    clearTimeout(this.toastTimer);
+    this.toast.set(message);
+    this.toastTimer = setTimeout(() => this.toast.set(''), 5000);
+  }
+  dismissToast() {
+    clearTimeout(this.toastTimer);
+    this.toast.set('');
   }
   reportError(error: unknown) {
     const e = error as HttpErrorResponse;
@@ -72,6 +84,7 @@ export class TrackerStore {
     this.stages.set([]);
     this.summary.set(null);
     this.error.set('');
+    this.dismissToast();
   }
   refresh() {
     void this.run(() => this.load());

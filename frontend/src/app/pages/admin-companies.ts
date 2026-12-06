@@ -6,10 +6,11 @@ import { ListPagination, ListToolbar } from '../shared/list-controls';
 import { ListState, compareText } from '../shared/list-state';
 import { approvalFilter, companySearchText, companySorts } from '../shared/company-list';
 import { EmptyState } from '../shared/empty-state';
+import { Icon } from '../shared/icon';
 import { safeHttpUrl } from '../shared/url';
 
 @Component({
-  imports: [FormsModule, ListToolbar, ListPagination, EmptyState],
+  imports: [FormsModule, ListToolbar, ListPagination, EmptyState, Icon],
   template: `
     <div class="heading">
       <div>
@@ -17,6 +18,7 @@ import { safeHttpUrl } from '../shared/url';
         <h1>Moderação de empresas</h1>
       </div>
       <button (click)="load()" [disabled]="loading() || reviewingId() !== null">
+        <app-icon name="refresh" [size]="16" [class.spin]="loading()" />
         {{ loading() ? 'Atualizando…' : 'Atualizar' }}
       </button>
     </div>
@@ -43,7 +45,7 @@ import { safeHttpUrl } from '../shared/url';
       } @else if (pendingListing.total() === 0) {
         <app-empty-state
           [list]="pendingListing"
-          symbol="✓"
+          icon="check-circle"
           filteredTitle="Nenhum cadastro encontrado"
           filteredMessage="Altere a busca ou os filtros para encontrar cadastros."
           emptyTitle="Tudo em dia"
@@ -58,7 +60,10 @@ import { safeHttpUrl } from '../shared/url';
                   <p class="eyebrow">CADASTRO #{{ company.id }}</p>
                   <h3>{{ company.name }}</h3>
                 </div>
-                <span class="status-badge status-pending">Aguardando aprovação</span>
+                <span class="status-badge status-pending">
+                  <span class="status-dot" aria-hidden="true"></span>
+                  Aguardando aprovação
+                </span>
               </div>
               <dl class="company-details">
                 <dt>Cadastrada por</dt>
@@ -96,6 +101,7 @@ import { safeHttpUrl } from '../shared/url';
                         [class.status-pending]="equivalent.approvalStatus === 'PENDING'"
                         [class.status-rejected]="equivalent.approvalStatus === 'REJECTED'"
                       >
+                        <span class="status-dot" aria-hidden="true"></span>
                         {{ statusLabel(equivalent.approvalStatus) }}
                       </span>
                     </div>
@@ -145,6 +151,7 @@ import { safeHttpUrl } from '../shared/url';
                     (click)="startReject(company.id)"
                     [disabled]="reviewingId() !== null"
                   >
+                    <app-icon name="x" [size]="16" />
                     Rejeitar
                   </button>
                   <button
@@ -153,6 +160,7 @@ import { safeHttpUrl } from '../shared/url';
                     (click)="approve(company)"
                     [disabled]="reviewingId() !== null"
                   >
+                    <app-icon name="check" [size]="16" />
                     {{ reviewingId() === company.id ? 'Aprovando…' : 'Aprovar' }}
                   </button>
                 }
@@ -188,6 +196,7 @@ import { safeHttpUrl } from '../shared/url';
                 [class.status-approved]="company.approvalStatus === 'APPROVED'"
                 [class.status-rejected]="company.approvalStatus === 'REJECTED'"
               >
+                <span class="status-dot" aria-hidden="true"></span>
                 {{ statusLabel(company.approvalStatus) }}
               </span>
             </li>
@@ -196,7 +205,7 @@ import { safeHttpUrl } from '../shared/url';
       } @else {
         <app-empty-state
           [list]="reviewedListing"
-          symbol="▦"
+          icon="building"
           filteredTitle="Nenhum cadastro encontrado"
           filteredMessage="Altere a busca ou os filtros para encontrar cadastros."
           emptyTitle="Nenhum cadastro analisado"

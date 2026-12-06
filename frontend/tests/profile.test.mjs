@@ -37,6 +37,7 @@ async function fixture(overrides = {}) {
     if (name === '@angular/router') return { Router, RouterLink: class {} };
     if (name === '../tracker.store') return { TrackerStore: class {} };
     if (name === '../shared/password-field') return { PasswordField: class {} };
+    if (name === '../shared/icon') return { Icon: class {} };
     throw new Error(`Unexpected dependency: ${name}`);
   });
   const component = new exports.Profile();
@@ -168,7 +169,22 @@ test('preserves failed edits for retry and keeps the current email until confirm
   assert.equal(api.session().email, 'maria@example.com');
   assert.equal(c.emailDraft, '');
   assert.equal(c.success(), 'Confirmation sent');
+  assert.equal(c.emailChangeMessage(), 'Confirmation sent');
   assert.equal(store.error(), '');
+});
+
+test('shows progress while the email confirmation request is pending', async () => {
+  const response = deferred();
+  const { component: c, form } = await fixture({ requestEmailChange: () => response.promise });
+  c.emailDraft = 'new@example.com';
+
+  const request = c.requestEmailChange(form);
+  assert.equal(c.emailRequesting(), true);
+  response.resolve({ message: 'Confirmation sent' });
+  await request;
+
+  assert.equal(c.emailRequesting(), false);
+  assert.equal(c.emailChangeMessage(), 'Confirmation sent');
 });
 
 test('does not display a pending profile response after logout or page destruction', async () => {

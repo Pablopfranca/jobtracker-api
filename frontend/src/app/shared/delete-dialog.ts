@@ -43,6 +43,7 @@ export class DeleteDialog {
       await this.store.api.delete(this.path);
       this.dialog.nativeElement.close();
       await this.store.load();
+      this.store.notify(`“${this.label}” foi excluído.`);
     });
   }
 }

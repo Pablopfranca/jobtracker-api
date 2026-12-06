@@ -3,7 +3,10 @@
     <p class="eyebrow">MINHA CONTA</p>
     <h1>Meu perfil</h1>
   </div>
-  <a class="button-link" routerLink="/">Voltar às candidaturas</a>
+  <a class="button-link" routerLink="/">
+    <app-icon name="arrow-left" [size]="16" />
+    Voltar às candidaturas
+  </a>
 </div>
 
 @if (loading()) {
@@ -16,7 +19,7 @@
   </div>
 }
 @if (ready()) {
-  @if (success()) {
+  @if (success() && !emailChangeMessage()) {
     <p class="success" role="status">{{ success() }}</p>
   }
   <div class="profile-layout" [attr.aria-busy]="busy()">
@@ -147,10 +150,13 @@
           </label>
           <div class="actions">
             <button class="primary" [disabled]="busy() || emailForm.invalid || !emailDraft.trim()">
-              Enviar confirmação
+              {{ emailRequesting() ? 'Enviando confirmação…' : 'Enviar confirmação' }}
             </button>
           </div>
         </form>
+        @if (emailChangeMessage()) {
+          <p class="success" role="status" aria-live="polite">{{ emailChangeMessage() }}</p>
+        }
       </section>
       <section class="detail-panel" aria-labelledby="profile-password-title">
         <h2 id="profile-password-title">Alterar senha</h2>

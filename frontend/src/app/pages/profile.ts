@@ -3,9 +3,10 @@ import { FormsModule, NgForm } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TrackerStore } from '../tracker.store';
 import { PasswordField } from '../shared/password-field';
+import { Icon } from '../shared/icon';
 
 @Component({
-  imports: [FormsModule, RouterLink, PasswordField],
+  imports: [FormsModule, RouterLink, PasswordField, Icon],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
 })
@@ -16,8 +17,10 @@ export class Profile {
   readonly ready = signal(false);
   readonly loadError = signal('');
   readonly saving = signal(false);
+  readonly emailRequesting = signal(false);
   readonly reading = signal(false);
   readonly success = signal('');
+  readonly emailChangeMessage = signal('');
   readonly imageError = signal('');
   readonly draft = signal<string | null>(null);
   readonly busy = computed(
@@ -75,13 +78,19 @@ export class Profile {
     const email = this.emailDraft.trim();
     const token = this.store.api.session()?.token;
     if (this.busy() || form.invalid || !email) return;
-    await this.save(async () => {
-      const response = await this.store.api.requestEmailChange(email);
-      if (!this.isCurrent(token)) return '';
-      this.emailDraft = '';
-      form.resetForm({ email: '' });
-      return response.message;
-    });
+    this.emailRequesting.set(true);
+    try {
+      await this.save(async () => {
+        const response = await this.store.api.requestEmailChange(email);
+        if (!this.isCurrent(token)) return '';
+        this.emailDraft = '';
+        form.resetForm({ email: '' });
+        this.emailChangeMessage.set(response.message);
+        return response.message;
+      });
+    } finally {
+      this.emailRequesting.set(false);
+    }
   }
 
   async changePassword(form: NgForm) {
@@ -191,6 +200,7 @@ export class Profile {
     if (!this.isCurrent(token)) return;
     this.saving.set(true);
     this.success.set('');
+    this.emailChangeMessage.set('');
     this.store.error.set('');
     try {
       const message = await action();

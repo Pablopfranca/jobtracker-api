@@ -6,16 +6,20 @@ import { TrackerStore } from '../tracker.store';
 import { ListPagination, ListToolbar } from '../shared/list-controls';
 import { ListState, compareText } from '../shared/list-state';
 import { EmptyState } from '../shared/empty-state';
+import { Icon } from '../shared/icon';
 
 @Component({
-  imports: [FormsModule, RouterLink, ListToolbar, ListPagination, EmptyState],
+  imports: [FormsModule, RouterLink, ListToolbar, ListPagination, EmptyState, Icon],
   template: `
     <div class="heading">
       <div>
         <p class="eyebrow">ADMINISTRAÇÃO</p>
         <h1>Moderação de etapas</h1>
       </div>
-      <a class="button-link" routerLink="/">Voltar às candidaturas</a>
+      <a class="button-link" routerLink="/">
+        <app-icon name="arrow-left" [size]="16" />
+        Voltar às candidaturas
+      </a>
     </div>
     <section
       class="list-panel"
@@ -67,6 +71,7 @@ import { EmptyState } from '../shared/empty-state';
                   [class.status-final]="stage.isFinal"
                   [class.status-progress]="!stage.isFinal"
                 >
+                  <span class="status-dot" aria-hidden="true"></span>
                   {{ stage.isFinal ? 'Etapa final' : 'Em andamento' }}
                 </span>
               </td>
@@ -95,6 +100,7 @@ import { EmptyState } from '../shared/empty-state';
               <td data-label="Ações">
                 <div class="actions row-actions">
                   <button (click)="open(stage)" [disabled]="store.busy() || loading()">
+                    <app-icon name="pencil" [size]="16" />
                     Editar
                   </button>
                 </div>
@@ -106,7 +112,7 @@ import { EmptyState } from '../shared/empty-state';
                 <app-empty-state
                   [list]="listing"
                   [loading]="loading()"
-                  symbol="▦"
+                  icon="layers"
                   loadingTitle="Carregando etapas…"
                   filteredTitle="Nenhuma etapa encontrada"
                   filteredMessage="Altere a busca para encontrar etapas."
@@ -130,7 +136,7 @@ import { EmptyState } from '../shared/empty-state';
           aria-label="Fechar edição"
           [disabled]="store.busy()"
         >
-          ✕
+          <app-icon name="x" [size]="18" />
         </button>
       </div>
       @if (store.error()) {
@@ -235,6 +241,7 @@ export class Stages {
       this.dialog.nativeElement.close();
       await this.load();
       await this.store.load();
+      this.store.notify('Etapa atualizada com sucesso.');
     });
   }
   toggle(record: Stage) {
@@ -245,6 +252,7 @@ export class Stages {
       );
       await this.load();
       await this.store.load();
+      this.store.notify(`Etapa "${record.name}" ${record.isActive ? 'desativada' : 'ativada'}.`);
     });
   }
 }

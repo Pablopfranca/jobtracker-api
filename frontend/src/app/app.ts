@@ -15,12 +15,21 @@ import { filter, map } from 'rxjs';
 import { TrackerStore } from './tracker.store';
 import { ProfileMenu } from './shared/profile-menu';
 import { PasswordField } from './shared/password-field';
+import { Icon } from './shared/icon';
 
 const PUBLIC_ROUTES = ['/recuperar-senha', '/redefinir-senha', '/confirmar-email'];
 
 @Component({
   selector: 'app-root',
-  imports: [FormsModule, RouterLink, RouterLinkActive, RouterOutlet, ProfileMenu, PasswordField],
+  imports: [
+    FormsModule,
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+    ProfileMenu,
+    PasswordField,
+    Icon,
+  ],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

@@ -46,7 +46,9 @@ A API fica em `http://localhost:8080`, Swagger em `http://localhost:8080/swagger
 
 O Compose também inicia o Mailpit em `http://127.0.0.1:8025`. Ele captura
 os e-mails de recuperação e confirmação sem entregá-los a endereços reais.
-O SMTP interno usa `mailpit:1025`.
+O SMTP interno usa `mailpit:1025`. Os links desses e-mails abrem o frontend em
+`http://localhost:4200`, que deve estar em execução; defina `FRONTEND_URL` se
+ele estiver disponível em outro endereço.
 
 As credenciais padrão são para desenvolvimento. Para sobrescrevê-las, configure `DATABASE_PASSWORD`, `JWT_SECRET`, `SUPERADMIN_EMAIL` e `SUPERADMIN_PASSWORD` em um arquivo `.env` local, ignorado pelo Git e pelo build Docker. Em um volume existente, mudar `DATABASE_PASSWORD` não altera a senha do usuário PostgreSQL; ela precisa ser atualizada no banco. O bootstrap também não deve ser usado como mecanismo de troca da senha de um administrador existente.
 

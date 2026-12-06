@@ -9,6 +9,8 @@ import { Application } from '../api';
 import { ListPagination, ListToolbar } from '../shared/list-controls';
 import { ListState, compareText } from '../shared/list-state';
 import { EmptyState } from '../shared/empty-state';
+import { Icon } from '../shared/icon';
+import { avatarHue } from '../shared/avatar';
 
 @Component({
   imports: [
@@ -20,10 +22,12 @@ import { EmptyState } from '../shared/empty-state';
     ListToolbar,
     ListPagination,
     EmptyState,
+    Icon,
   ],
   templateUrl: './dashboard.html',
 })
 export class Dashboard {
+  readonly avatarHue = avatarHue;
   readonly store = inject(TrackerStore);
   readonly companyOptions = computed(() =>
     this.store.companies().map((company) => ({ value: company.id, label: company.name })),
@@ -134,6 +138,7 @@ export class Dashboard {
       await this.store.api.post('/applications', this.application);
       this.dialog.nativeElement.close();
       await this.store.load();
+      this.store.notify('Candidatura cadastrada com sucesso.');
     });
   }
 }

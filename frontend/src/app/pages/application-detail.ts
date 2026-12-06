@@ -8,16 +8,20 @@ import { Select } from '../shared/select';
 import { ApplicationActivity } from './application-activity';
 import { HttpErrorResponse } from '@angular/common/http';
 import { safeHttpUrl } from '../shared/url';
+import { Icon } from '../shared/icon';
 
 @Component({
-  imports: [FormsModule, RouterLink, Select, ApplicationActivity],
+  imports: [FormsModule, RouterLink, Select, ApplicationActivity, Icon],
   template: `
     <div class="heading">
       <div>
         <p class="eyebrow">CANDIDATURA</p>
         <h1>{{ readOnly() ? 'Visualizar candidatura' : 'Editar candidatura' }}</h1>
       </div>
-      <a class="button-link" routerLink="/">Voltar às candidaturas</a>
+      <a class="button-link" routerLink="/">
+        <app-icon name="arrow-left" [size]="16" />
+        Voltar às candidaturas
+      </a>
     </div>
     @if (loading()) {
       <p class="loading-state" role="status">Carregando candidatura…</p>
@@ -44,6 +48,7 @@ import { safeHttpUrl } from '../shared/url';
                 [class.status-final]="a.finalStage"
                 [class.status-progress]="!a.finalStage"
               >
+                <span class="status-dot" aria-hidden="true"></span>
                 {{ a.stageName }}
               </span>
             </dd>
@@ -232,6 +237,7 @@ export class ApplicationDetail {
         appliedAt: a.appliedAt,
       });
       await this.store.load();
+      this.store.notify('Candidatura atualizada com sucesso.');
       await this.router.navigateByUrl('/');
     });
   }

@@ -44,7 +44,7 @@ public class AccountMaintenanceService {
             JwtService jwt,
             EmailSender emailSender,
             SlidingWindowRateLimiter rateLimiter,
-            @Value("${app.frontend-url:http://127.0.0.1:4200}") String frontendUrl) {
+            @Value("${app.frontend-url:http://localhost:4200}") String frontendUrl) {
         this.users = users;
         this.resetTokens = resetTokens;
         this.emailTokens = emailTokens;
