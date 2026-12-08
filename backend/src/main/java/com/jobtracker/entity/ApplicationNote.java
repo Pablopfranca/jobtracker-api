@@ -51,4 +51,8 @@ public class ApplicationNote {
     public User getUser() {
         return user;
     }
+
+    public JobApplication getApplication() {
+        return application;
+    }
 }

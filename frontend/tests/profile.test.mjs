@@ -21,7 +21,7 @@ async function fixture(overrides = {}) {
     refreshProfile: async () => {},
     ...overrides,
   };
-  const store = { api, busy: signal(false), error: signal(''), authMessage: signal(''), credentials: { password: '' }, logout: () => api.session.set(null), reportError: () => store.error.set('Request failed') };
+  const store = { api, busy: signal(false), error: signal(''), authMessage: signal(''), credentials: { password: '' }, notice: '', logout: () => api.session.set(null), notify(message) { this.notice = message; }, reportError: () => store.error.set('Request failed') };
   const router = { navigations: [], async navigate(path) { this.navigations.push(path); } };
   const destroyRef = { destroyed: false };
   class DestroyRef {}
@@ -217,4 +217,85 @@ test('saves a selected image once and can discard an unsaved preview', async () 
   await saving;
   assert.equal(calls.length, 1);
   assert.equal(api.session().profileImage, c.draft());
+});
+
+test('exports the holder archive only after the password is confirmed', async () => {
+  const calls = [];
+  const downloads = [];
+  const { component: c, api, form } = await fixture({ exportPersonalData: async (password) => {
+    calls.push(password);
+    return new Blob(['zip'], { type: 'application/zip' });
+  } });
+  c.downloadArchive = (archive) => downloads.push(archive);
+  c.exportPassword = 'Password123!';
+  form.invalid = true;
+  await c.exportData(form);
+  assert.equal(calls.length, 0);
+  form.invalid = false;
+  await c.exportData(form);
+  assert.deepEqual(calls, ['Password123!']);
+  assert.equal(downloads.length, 1);
+  assert.equal(c.exportPassword, '');
+  assert.equal(form.resets, 1);
+  assert.equal(c.success(), 'Exportação gerada. O download do arquivo começou.');
+  assert.equal(c.exporting(), false);
+  assert.equal(api.session().token, 'owner');
+});
+
+test('keeps the export password and never downloads when the password is rejected', async () => {
+  const { component: c, api, store, form } = await fixture({ exportPersonalData: async () => {
+    throw new Error('A senha atual está incorreta.');
+  } });
+  c.downloadArchive = () => assert.fail('no archive should be downloaded');
+  c.exportPassword = 'Wrong123!';
+  await c.exportData(form);
+  assert.equal(c.exportPassword, 'Wrong123!');
+  assert.ok(store.error());
+  assert.equal(form.resets, 0);
+  assert.equal(c.exporting(), false);
+  assert.equal(api.session().token, 'owner');
+});
+
+test('requires the password and the exact word EXCLUIR before scheduling the deletion', async () => {
+  const calls = [];
+  const { component: c, form } = await fixture({ deleteAccount: async (password, confirmation) => {
+    calls.push([password, confirmation]);
+    return { message: 'Exclusão agendada.' };
+  } });
+  c.deletePassword = 'Password123!';
+  c.deleteConfirmation = 'excluir';
+  await c.deleteAccount(form);
+  c.deleteConfirmation = 'EXCLUIR';
+  c.deletePassword = '';
+  await c.deleteAccount(form);
+  assert.equal(calls.length, 0);
+  c.deletePassword = 'Password123!';
+  c.deleteConfirmation = '  EXCLUIR ';
+  await c.deleteAccount(form);
+  assert.deepEqual(calls, [['Password123!', 'EXCLUIR']]);
+});
+
+test('logs out and shows the scheduling notice once the deletion is accepted', async () => {
+  const { component: c, api, store, form } = await fixture({ deleteAccount: async () => ({
+    message: 'Exclusão agendada. Enviamos um link para cancelar em 30 dias.',
+  }) });
+  c.deletePassword = 'Password123!';
+  c.deleteConfirmation = 'EXCLUIR';
+  await c.deleteAccount(form);
+  assert.equal(api.session(), null);
+  assert.equal(store.notice, 'Exclusão agendada. Enviamos um link para cancelar em 30 dias.');
+  assert.equal(c.deleting(), false);
+});
+
+test('keeps the session and reports the error when the deletion fails', async () => {
+  const { component: c, api, store, form } = await fixture({ deleteAccount: async () => {
+    throw new Error('offline');
+  } });
+  c.deletePassword = 'Password123!';
+  c.deleteConfirmation = 'EXCLUIR';
+  await c.deleteAccount(form);
+  assert.equal(api.session().token, 'owner');
+  assert.ok(store.error());
+  assert.equal(store.notice, '');
+  assert.equal(c.deleting(), false);
 });

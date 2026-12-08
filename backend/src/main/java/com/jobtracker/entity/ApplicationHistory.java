@@ -70,4 +70,8 @@ public class ApplicationHistory {
     public User getChangedBy() {
         return changedBy;
     }
+
+    public JobApplication getApplication() {
+        return application;
+    }
 }

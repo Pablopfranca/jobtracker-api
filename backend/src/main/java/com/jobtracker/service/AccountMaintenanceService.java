@@ -4,6 +4,7 @@ import com.jobtracker.dto.*;
 import com.jobtracker.entity.EmailChangeToken;
 import com.jobtracker.entity.PasswordResetToken;
 import com.jobtracker.entity.User;
+import com.jobtracker.enums.UserRole;
 import com.jobtracker.exception.TooManyRequestsException;
 import com.jobtracker.repository.EmailChangeTokenRepository;
 import com.jobtracker.repository.PasswordResetTokenRepository;
@@ -65,6 +66,9 @@ public class AccountMaintenanceService {
         users.findByEmailIgnoreCase(email)
                 .ifPresent(
                         user -> {
+                            if (user.isPendingDeletion()) {
+                                return;
+                            }
                             LocalDateTime since = LocalDateTime.now().minusHours(1);
                             if (resetTokens.countByUserIdAndCreatedAtAfter(user.getId(), since)
                                     >= REQUEST_LIMIT) {
@@ -194,6 +198,55 @@ public class AccountMaintenanceService {
                 .filter(other -> other != token)
                 .forEach(other -> other.use());
         return userResponse(user);
+    }
+
+    @Transactional
+    public void requestAccountDeletion(AccountDeletionRequest request, String email) {
+        User user = users.findByEmailIgnoreCase(email).orElseThrow();
+        enforceConfirmationLimit("account-deletion", user.getId().toString());
+        if (!"EXCLUIR".equals(request.confirmation())) {
+            throw new IllegalArgumentException(
+                    "Digite EXCLUIR para confirmar a exclusão da conta.");
+        }
+        if (!passwordEncoder.matches(request.password(), user.getPassword())) {
+            throw new IllegalArgumentException("A senha atual está incorreta.");
+        }
+        if (user.isPendingDeletion()) {
+            throw new IllegalStateException("A exclusão desta conta já foi solicitada.");
+        }
+        if (user.getRole() == UserRole.SUPER_ADMIN
+                && users.countByRoleAndDeletionRequestedAtIsNull(UserRole.SUPER_ADMIN) <= 1) {
+            throw new IllegalStateException("Não é possível excluir o único superadmin ativo.");
+        }
+        String token = newToken();
+        user.requestDeletion(hash(token), LocalDateTime.now());
+        resetTokens.findByUserIdAndUsedAtIsNull(user.getId()).forEach(PasswordResetToken::use);
+        emailTokens.findByUserIdAndUsedAtIsNull(user.getId()).forEach(EmailChangeToken::use);
+        sendWithRetry(
+                user.getEmail(),
+                "Exclusão de conta agendada",
+                "Sua conta será excluída em "
+                        + RetentionPolicy.ACCOUNT_GRACE_DAYS
+                        + " dias. Para cancelar, use o link: "
+                        + frontendUrl
+                        + "/cancelar-exclusao?token="
+                        + token);
+    }
+
+    @Transactional
+    public void cancelAccountDeletion(AccountDeletionCancelRequest request, String sourceAddress) {
+        enforceConfirmationLimit("account-deletion-cancel", sourceAddress);
+        User user =
+                users.findByDeletionCancelHash(hash(request.token()))
+                        .orElseThrow(
+                                () ->
+                                        new IllegalArgumentException(
+                                                "Token inválido ou já utilizado."));
+        if (!user.getDeletionRequestedAt()
+                .isAfter(LocalDateTime.now().minusDays(RetentionPolicy.ACCOUNT_GRACE_DAYS))) {
+            throw new IllegalArgumentException("O prazo para cancelar a exclusão terminou.");
+        }
+        user.cancelDeletion();
     }
 
     private AuthUserResponse userResponse(User user) {

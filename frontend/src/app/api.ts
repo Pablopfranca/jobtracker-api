@@ -17,8 +17,9 @@ export interface Company {
   cnpj: string | null;
   website: string | null;
   description: string | null;
-  createdById: number;
-  createdByName: string;
+  /** Nulo quando o criador excluiu a conta e a empresa aprovada permaneceu no catálogo. */
+  createdById: number | null;
+  createdByName: string | null;
   reviewNotes: string | null;
 }
 
@@ -75,6 +76,21 @@ export interface ApplicationNote {
   content: string;
   author: string;
   createdAt: string;
+}
+
+/** Erros de exportação chegam como Blob; converte o corpo JSON de volta para o formato da API. */
+async function readBlobError(error: unknown) {
+  if (!(error instanceof HttpErrorResponse) || !(error.error instanceof Blob)) return error;
+  try {
+    return new HttpErrorResponse({
+      error: JSON.parse(await error.error.text()),
+      status: error.status,
+      statusText: error.statusText,
+      url: error.url ?? undefined,
+    });
+  } catch {
+    return error;
+  }
 }
 
 @Injectable({ providedIn: 'root' })
@@ -161,6 +177,27 @@ export class Api {
     this.logout();
     return user;
   }
+  /** Gera o ZIP com os dados do titular; a senha atual é exigida pela API. */
+  async exportPersonalData(password: string): Promise<Blob> {
+    try {
+      return await firstValueFrom(
+        this.http.post('/api/auth/me/export', { password }, { responseType: 'blob' }),
+      );
+    } catch (error) {
+      throw await readBlobError(error);
+    }
+  }
+  /** Agenda a exclusão da conta após o período de carência. */
+  deleteAccount(password: string, confirmation: string) {
+    return firstValueFrom(
+      this.http.request<MessageResponse>('DELETE', '/api/auth/me', {
+        body: { password, confirmation },
+      }),
+    );
+  }
+  cancelAccountDeletion(token: string) {
+    return this.post<MessageResponse>('/auth/me/deletion/cancel', { token });
+  }
   get<T>(path: string) {
     return firstValueFrom(this.http.get<T>(`/api${path}`));
   }
@@ -187,6 +224,7 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
     '/api/auth/password-reset/request',
     '/api/auth/password-reset/confirm',
     '/api/auth/me/email/confirm',
+    '/api/auth/me/deletion/cancel',
   ]);
   const isAuth = publicAuthUrls.has(request.url);
   const token = api.session()?.token;

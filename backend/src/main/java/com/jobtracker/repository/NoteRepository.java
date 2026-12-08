@@ -8,4 +8,8 @@ public interface NoteRepository extends JpaRepository<ApplicationNote, Long> {
     Optional<ApplicationNote> findByIdAndApplicationId(Long id, Long applicationId);
 
     List<ApplicationNote> findByApplicationIdOrderByCreatedAtDesc(Long applicationId);
+
+    List<ApplicationNote> findByApplicationId(Long applicationId);
+
+    List<ApplicationNote> findByApplicationUserId(Long userId);
 }

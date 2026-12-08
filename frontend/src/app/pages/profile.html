@@ -213,6 +213,80 @@
           </div>
         </form>
       </section>
+
+      <section class="detail-panel" aria-labelledby="profile-export-title">
+        <h2 id="profile-export-title">Exportar meus dados</h2>
+        <p class="muted" id="profile-export-help">
+          Baixe um arquivo ZIP com seus dados em JSON e em tabelas CSV: candidaturas, histórico,
+          observações e as empresas que você cadastrou. Confirme com sua senha atual.
+        </p>
+        <form #exportForm="ngForm" (ngSubmit)="exportData(exportForm)">
+          <app-password-field
+            name="exportPassword"
+            label="Senha atual"
+            [(ngModel)]="exportPassword"
+            required
+            autocomplete="current-password"
+            describedBy="profile-export-help"
+            [disabled]="busy()"
+          />
+          <div class="actions">
+            <button class="primary" [disabled]="busy() || exportForm.invalid || !exportPassword">
+              {{ exporting() ? 'Preparando arquivo…' : 'Exportar dados' }}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section class="detail-panel" aria-labelledby="profile-delete-title">
+        <h2 id="profile-delete-title">Excluir conta</h2>
+        <p class="muted" id="profile-delete-help">
+          A conta entra em carência de 30 dias. Nesse período você não consegue entrar, mas pode
+          cancelar pelo link enviado ao seu e-mail. Depois disso, seus dados pessoais são
+          eliminados.
+        </p>
+        <p class="muted">
+          Candidaturas excluídas ficam guardadas por até 365 dias antes da eliminação definitiva.
+          Cópias de segurança são descartadas em até 90 dias. Empresas aprovadas continuam no
+          catálogo, sem o seu nome.
+        </p>
+        <form #deleteForm="ngForm" (ngSubmit)="deleteAccount(deleteForm)">
+          <app-password-field
+            name="deletePassword"
+            label="Senha atual"
+            [(ngModel)]="deletePassword"
+            required
+            autocomplete="current-password"
+            describedBy="profile-delete-help"
+            [disabled]="busy()"
+          />
+          <label>
+            Digite EXCLUIR para confirmar
+            <input
+              name="deleteConfirmation"
+              [(ngModel)]="deleteConfirmation"
+              required
+              autocomplete="off"
+              aria-describedby="profile-delete-help"
+              [disabled]="busy()"
+            />
+          </label>
+          <div class="actions">
+            <button
+              type="submit"
+              class="danger"
+              [disabled]="
+                busy() ||
+                deleteForm.invalid ||
+                !deletePassword ||
+                deleteConfirmation.trim() !== 'EXCLUIR'
+              "
+            >
+              {{ deleting() ? 'Agendando exclusão…' : 'Excluir minha conta' }}
+            </button>
+          </div>
+        </form>
+      </section>
     </div>
   </div>
 }

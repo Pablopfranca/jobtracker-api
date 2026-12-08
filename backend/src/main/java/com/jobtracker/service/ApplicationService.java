@@ -70,7 +70,7 @@ public class ApplicationService {
                         .filter(record -> !record.isDeleted())
                         .orElseThrow(() -> new NoSuchElementException("Empresa não encontrada."));
         if (c.getApprovalStatus() != CompanyApprovalStatus.APPROVED
-                && !c.getCreatedBy().getId().equals(u.getId()))
+                && (c.getCreatedBy() == null || !c.getCreatedBy().getId().equals(u.getId())))
             throw new IllegalArgumentException(
                     "Empresa ainda não está disponível para este usuário.");
         return c;

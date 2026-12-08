@@ -27,6 +27,11 @@ public class CompanyService {
         return users.findByEmailIgnoreCase(email).orElseThrow();
     }
 
+    /** Empresas aprovadas podem ficar sem criador depois da exclusão da conta. */
+    private boolean isCreator(Company c, User u) {
+        return c.getCreatedBy() != null && c.getCreatedBy().getId().equals(u.getId());
+    }
+
     private String normalize(String s) {
         return Normalizer.normalize(s.trim().toLowerCase(), Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "")
@@ -41,8 +46,8 @@ public class CompanyService {
                 c.getWebsite(),
                 c.getDescription(),
                 c.getApprovalStatus().name(),
-                c.getCreatedBy().getId(),
-                c.getCreatedBy().getName(),
+                c.getCreatedBy() == null ? null : c.getCreatedBy().getId(),
+                c.getCreatedBy() == null ? null : c.getCreatedBy().getName(),
                 c.getReviewedBy() == null ? null : c.getReviewedBy().getId(),
                 c.getReviewedAt(),
                 c.getReviewNotes());
@@ -65,7 +70,7 @@ public class CompanyService {
                         .filter(record -> !record.isDeleted())
                         .orElseThrow(() -> new NoSuchElementException("Empresa não encontrada."));
         if (c.getApprovalStatus() != CompanyApprovalStatus.APPROVED
-                && !c.getCreatedBy().getId().equals(u.getId())
+                && !isCreator(c, u)
                 && u.getRole() != UserRole.SUPER_ADMIN)
             throw new NoSuchElementException("Empresa não encontrada.");
         return dto(c);
@@ -103,7 +108,7 @@ public class CompanyService {
                         .findById(id)
                         .filter(record -> !record.isDeleted())
                         .orElseThrow(() -> new NoSuchElementException("Empresa não encontrada."));
-        if (!c.getCreatedBy().getId().equals(u.getId()))
+        if (!isCreator(c, u))
             throw new org.springframework.security.access.AccessDeniedException(
                     "Somente o criador pode editar.");
         if (c.getApprovalStatus() == CompanyApprovalStatus.APPROVED)
@@ -124,7 +129,7 @@ public class CompanyService {
                         .findById(id)
                         .filter(record -> !record.isDeleted())
                         .orElseThrow(() -> new NoSuchElementException("Empresa não encontrada."));
-        if (!c.getCreatedBy().getId().equals(u.getId()))
+        if (!isCreator(c, u))
             throw new org.springframework.security.access.AccessDeniedException(
                     "Somente o criador pode excluir.");
         if (c.getApprovalStatus() == CompanyApprovalStatus.APPROVED)

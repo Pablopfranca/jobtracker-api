@@ -17,7 +17,12 @@ import { ProfileMenu } from './shared/profile-menu';
 import { PasswordField } from './shared/password-field';
 import { Icon } from './shared/icon';
 
-const PUBLIC_ROUTES = ['/recuperar-senha', '/redefinir-senha', '/confirmar-email'];
+const PUBLIC_ROUTES = [
+  '/recuperar-senha',
+  '/redefinir-senha',
+  '/confirmar-email',
+  '/cancelar-exclusao',
+];
 
 @Component({
   selector: 'app-root',

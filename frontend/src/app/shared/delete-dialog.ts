@@ -11,7 +11,10 @@ import { TrackerStore } from '../tracker.store';
         <strong>{{ label }}</strong>
         ?
       </p>
-      <p class="muted">O registro sairá das listas. Os dados e o histórico serão preservados.</p>
+      <p class="muted">
+        O registro sairá das listas e ficará guardado por até 365 dias antes da eliminação
+        definitiva. Cópias de segurança são descartadas em até 90 dias.
+      </p>
       @if (store.error()) {
         <p class="error" role="alert">{{ store.error() }}</p>
       }

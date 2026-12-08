@@ -8,8 +8,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.jobtracker.service.RetentionService;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
+import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.Map;
 import java.util.UUID;
@@ -46,6 +48,7 @@ class PostgresDomainIT {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper mapper;
     @Autowired JdbcTemplate jdbc;
+    @Autowired RetentionService retention;
 
     @Test
     void softDeletedRecordsStayInPostgresButDisappearFromTheApi() throws Exception {
@@ -201,6 +204,46 @@ class PostgresDomainIT {
         } finally {
             send(patch("/api/admin/stages/" + deactivatedStage + "/activate"), admin, 204);
         }
+    }
+
+    @Test
+    void accountErasurePurgesPersonalDataAndKeepsApprovedCompanyOnPostgres() throws Exception {
+        String email = email("exclusao-conta");
+        String token = register(email);
+        String otherEmail = email("outro-titular");
+        String other = register(otherEmail);
+        long companyId = createCompany(token);
+        jdbc.update("update companies set approval_status = 'APPROVED' where id = ?", companyId);
+        long stageId = createStage(token, "Inscrito");
+        long ownApplication = createApplication(token, companyId, stageId, "Vaga do titular");
+        long otherApplication =
+                createApplication(other, companyId, stageId, "Vaga de outro titular");
+        long userId =
+                jdbc.queryForObject("select id from users where email = ?", Long.class, email);
+
+        request(
+                delete("/api/auth/me"),
+                token,
+                Map.of("password", PASSWORD, "confirmation", "EXCLUIR"),
+                202);
+        jdbc.update(
+                "update users set deletion_requested_at = ? where id = ?",
+                LocalDateTime.now().minusDays(31),
+                userId);
+
+        retention.runAt(LocalDateTime.now());
+
+        assertEquals(0, count("select count(*) from users where id = ?", userId));
+        assertEquals(
+                0, count("select count(*) from job_applications where id = ?", ownApplication));
+        assertEquals(
+                1,
+                count(
+                        "select count(*) from companies where id = ? and created_by is null",
+                        companyId));
+        assertEquals(
+                1, count("select count(*) from job_applications where id = ?", otherApplication));
+        assertEquals(1, count("select count(*) from account_erasures where user_id = ?", userId));
     }
 
     private String register(String email) throws Exception {

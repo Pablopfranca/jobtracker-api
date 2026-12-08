@@ -137,6 +137,104 @@ Rotas autenticadas para manutenção:
 
 A alteração de e-mail mantém o endereço atual até a confirmação. O provedor padrão desta versão é `TestEmailSender`, que registra as mensagens em memória para testes e pode ser substituído por uma implementação de `EmailSender` para SMTP ou outro provedor.
 
+## Dados pessoais, retenção e exclusão
+
+Esta seção define a política técnica do JT-029. Os valores marcados como **proposta** ainda não foram confirmados pelo dono do produto. A revisão jurídica (LGPD, Lei 13.709/2018) é dependência externa e não substitui esta definição.
+
+Enquanto esta política não estiver aprovada, não receba currículos nem envie dados a IA externa.
+
+Status: implementada no backend (exportação, exclusão com carência, purga e reaplicação após restauração) e no frontend (perfil e página de cancelamento). Os prazos estão em `RetentionPolicy`, e os testes em `AccountRetentionTests` e `ApiRegressionTests`.
+
+### Inventário de dados
+
+| Dado | Onde fica | Finalidade | Retenção |
+| --- | --- | --- | --- |
+| Nome, e-mail, perfil de acesso e data de criação | `users` | conta e login | enquanto a conta existir |
+| Senha | `users.password`, em hash bcrypt | autenticação | substituída a cada troca; apagada com a conta |
+| Imagem de perfil | `users.profile_image`, PNG em base64 (até 512 KB) | exibição no perfil | substituída ao trocar; apagada com a conta |
+| Tokens de recuperação e troca de e-mail | `password_reset_tokens` e `email_change_tokens` (hash e novo e-mail) | recuperação de senha e confirmação de e-mail | expiram em 30 minutos; são apagados 7 dias após a expiração pela rotina de retenção (**proposta**, ainda sem confirmação do dono) |
+| Candidaturas (cargo, salário, URL, descrição, datas) | `job_applications` | objeto principal do produto | exclusão lógica (`deleted_at`) e eliminação definitiva após 365 dias |
+| Histórico de etapas | `application_history` | registro das mudanças de etapa | segue a candidatura |
+| Observações | `application_notes` | anotações do usuário | eliminadas na hora ao excluir a observação; seguem a candidatura na exclusão da conta |
+| Empresas (nome, CNPJ, site, descrição, criador, revisor, notas de revisão) | `companies` | catálogo compartilhado após aprovação | ver "Vínculos compartilhados" abaixo |
+| Sessão | `sessionStorage` do navegador, que inclui a imagem de perfil | manter o login na aba | removida ao sair, ao receber 401 ou ao fechar a aba |
+| Token JWT | cabeçalho `Authorization` | autenticação | 24 horas; deixa de valer se a senha for trocada ou se a conta entrar em carência de exclusão |
+| Endereço IP | somente em memória, no limitador de taxa, com chave em SHA-256 | proteção contra abuso | janela de 1 hora; não é gravado em banco |
+| E-mails transacionais | provedor de e-mail (Mailpit em desenvolvimento) | recuperação e confirmação | conforme o provedor; a aplicação não guarda cópia |
+
+Os logs da aplicação não registram e-mail, senha ou token. A retenção dos logs fica a cargo da infraestrutura (proposta: 30 dias).
+
+Documentos futuros, como currículos e comprovantes, ainda não existem. Quando forem implementados, devem ficar fora da tabela `users`, em armazenamento privado, acessíveis só pelo titular e com as mesmas regras de exclusão. Não devem ser enviados a IA externa sem consentimento específico e contrato com o operador.
+
+### Retenção e backups
+
+- Dados ativos ficam guardados enquanto a conta existir.
+- Registros excluídos logicamente (candidaturas e empresas pendentes ou rejeitadas) são eliminados definitivamente após 365 dias pela `RetentionService`, executada todo dia às 03:00. O horário pode ser alterado por `app.retention.cron`.
+- Contas em exclusão ficam em carência de 30 dias antes da eliminação definitiva, também pela `RetentionService`.
+- Backups são rotacionados em 90 dias, criptografados e com acesso restrito. O volume Docker `jobtracker_data` não é backup.
+- Um backup antigo pode trazer de volta dados já excluídos. Por isso, ao fim da carência, a conta é registrada em `account_erasures` (somente identificador e data). A rotina de retenção reaplica a exclusão sempre que uma conta registrada reaparece no banco, por exemplo após uma restauração. Esses registros são apagados 90 dias depois, prazo em que os backups anteriores à exclusão já foram rotacionados.
+- Ao restaurar um backup, preserve a tabela `account_erasures` do ambiente atual (copie-a antes e reinsira-a depois). Um backup anterior não contém as exclusões feitas após a data dele.
+
+### Exportação pelo titular
+
+- Rota: `POST /api/auth/me/export` com `{"password":"..."}`, autenticada pelo token do próprio usuário. Responde um ZIP (`application/zip`, `Cache-Control: no-store`) com nome `jobtracker-dados-AAAA-MM-DD.zip`.
+- Restrita ao titular: a consulta usa apenas o usuário do token. Nenhuma rota exporta dados de outro usuário, nem para SUPER_ADMIN. A exportação não é enviada por e-mail.
+- Conteúdo: perfil e imagem, candidaturas (inclusive as excluídas ainda não eliminadas, marcadas como tal), histórico, observações e empresas criadas pelo usuário. Não inclui senha, hash, tokens nem dados de outros usuários.
+- Formato: `dados.json` completo, um CSV por tipo de registro (`candidaturas.csv`, `historico.csv`, `observacoes.csv`, `empresas.csv`, separador `;`, UTF-8 com BOM) e `LEIA-ME.txt`, entregues juntos em um ZIP gerado na hora, sem arquivo guardado no servidor.
+- Confirmação: senha atual. Cada tentativa conta no limite de 5 por hora por conta, no mesmo espírito da troca de senha.
+
+### Exclusão da conta
+
+- Rota: `DELETE /api/auth/me` com `{"password":"...","confirmation":"EXCLUIR"}`, responde `202` com a mensagem. A interface pede a senha atual e que o usuário digite `EXCLUIR`. A API compara a palavra exatamente; a interface remove espaços nas bordas antes de enviar.
+- Carência de 30 dias: a conta fica bloqueada. O login responde `409` orientando o cancelamento, e o token JWT deixa de valer (filtro `JwtAuthenticationFilter`). O e-mail continua reservado durante a carência.
+- Um e-mail traz o link `/cancelar-exclusao?token=...`. O token é guardado apenas como hash, com o mesmo padrão da recuperação de senha. `POST /api/auth/me/deletion/cancel` com `{"token":"..."}` (rota pública) reativa a conta, e só vale até o fim da carência.
+- Durante a carência, pedidos de recuperação de senha da conta não geram e-mail, e os tokens pendentes são invalidados na solicitação de exclusão.
+- Ao fim da carência, a rotina de retenção elimina o titular dentro de uma transação: candidaturas com histórico e observações, empresas pendentes ou rejeitadas criadas pelo titular (exceto as que outra conta ainda usa), tokens e, por fim, o usuário. Se a rotina falhar, a transação é desfeita e a conta é tratada na execução seguinte.
+- Empresas aprovadas criadas pelo titular permanecem, com `created_by` nulo, e a interface mostra "Conta excluída". A migração V8 torna a coluna anulável, e `CompanyService` e `ApplicationService` tratam o criador nulo.
+- `reviewed_by` fica nulo nas revisões feitas pela conta excluída.
+- Um SUPER_ADMIN não pode excluir a própria conta enquanto for o único SUPER_ADMIN.
+
+### Exclusão lógica e eliminação definitiva
+
+| Ação | Efeito imediato | Eliminação definitiva |
+| --- | --- | --- |
+| Excluir candidatura | sai das listas e dos totais; as linhas permanecem no banco | após 365 dias; backups em até 90 dias |
+| Excluir empresa pendente ou rejeitada | sai das listas | após 365 dias; backups em até 90 dias |
+| Excluir observação | eliminada na hora | backups em até 90 dias |
+| Excluir conta | conta bloqueada e sessão encerrada; cancelável por e-mail durante 30 dias | dados pessoais eliminados ao fim da carência; backups em até 90 dias |
+
+Textos sugeridos para a interface:
+
+- Excluir candidatura: "A candidatura sai das listas e dos totais. Ela fica guardada por até 365 dias e depois é apagada do banco. Cópias de backup são apagadas conforme a rotação, em até 90 dias."
+- Excluir conta: "Sua conta será bloqueada agora e os dados pessoais serão apagados em 30 dias. Até lá, você pode cancelar pelo link enviado ao seu e-mail. Empresas aprovadas que você cadastrou continuam disponíveis para outros usuários, sem identificar você."
+
+### Vínculos compartilhados
+
+- Etapas: catálogo global sem dado pessoal; não são apagadas com a conta.
+- Empresas aprovadas: usadas por outros usuários; ficam sem criador identificado após a exclusão.
+- Candidaturas: sempre de um único usuário; nunca são compartilhadas.
+- Histórico e observações: sempre ligados às candidaturas do próprio usuário.
+
+### Riscos observados e pendências
+
+- O console H2 (`/h2-console/**`) está liberado sem autenticação no perfil padrão. Desative-o fora de desenvolvimento.
+- O `application.yml` traz o superadmin `Admin123!` e um segredo JWT padrão. Defina ambos por variável de ambiente em produção.
+- Não há rotina de backup no repositório. A reaplicação das exclusões após uma restauração depende de a tabela `account_erasures` ser preservada, como descrito acima.
+- As dependências JT-004 e JT-011 não estão descritas no repositório e precisam ser confirmadas antes de fechar o cartão.
+
+Decisões registradas:
+
+1. Eliminação definitiva de registros excluídos logicamente: 365 dias.
+2. Rotação de backups: 90 dias.
+3. Exclusão de conta: carência de 30 dias, com cancelamento por e-mail.
+4. Confirmação da exclusão: senha atual e a palavra `EXCLUIR`.
+5. Formato da exportação: JSON e CSV.
+
+Ainda pendentes (propostas):
+
+6. Purga de tokens expirados: 7 dias após a expiração. Implementada na `RetentionService` com esse valor; falta a confirmação do dono do produto.
+7. Retenção de logs: 30 dias. Não implementada no código; depende da configuração da infraestrutura.
+
 ## Fluxo sugerido para testar
 
 1. Faça login como superadmin e guarde o token.
@@ -176,11 +274,14 @@ por usuários não está disponível.
 - `POST /api/auth/password-reset/request`
 - `POST /api/auth/password-reset/confirm`
 - `POST /api/auth/me/email/confirm`
+- `POST /api/auth/me/deletion/cancel`
 
 ### Autenticadas
 - `GET /api/auth/me`
 - `PUT /api/auth/me/name`
 - `POST /api/auth/me/email/request`
+- `POST /api/auth/me/export`
+- `DELETE /api/auth/me`
 - `/api/companies` (GET, POST)
 - `/api/companies/{id}` (GET, PUT, DELETE)
 - `/api/stages` (GET)

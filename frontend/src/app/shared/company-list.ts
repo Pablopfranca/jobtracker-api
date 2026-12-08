@@ -17,7 +17,9 @@ export const companySorts: ListSort<Company>[] = [
   {
     value: 'author',
     label: 'Responsável pelo cadastro: A–Z',
-    compare: (a, b) => compareText(a.createdByName, b.createdByName) || a.id - b.id,
+    compare: (a, b) =>
+      compareText(a.createdByName ?? 'Conta excluída', b.createdByName ?? 'Conta excluída') ||
+      a.id - b.id,
   },
 ];
 
@@ -33,5 +35,5 @@ export const approvalFilter: ListFilter = {
 };
 
 export function companySearchText(company: Company) {
-  return `${company.id} ${company.name} ${company.cnpj ?? ''} ${(company.cnpj ?? '').replace(/\D/g, '')} ${company.website ?? ''} ${company.description ?? ''} ${company.createdByName} ${company.reviewNotes ?? ''}`;
+  return `${company.id} ${company.name} ${company.cnpj ?? ''} ${(company.cnpj ?? '').replace(/\D/g, '')} ${company.website ?? ''} ${company.description ?? ''} ${company.createdByName ?? ''} ${company.reviewNotes ?? ''}`;
 }

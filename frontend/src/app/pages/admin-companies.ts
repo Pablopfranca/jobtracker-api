@@ -67,7 +67,7 @@ import { safeHttpUrl } from '../shared/url';
               </div>
               <dl class="company-details">
                 <dt>Cadastrada por</dt>
-                <dd>{{ company.createdByName }}</dd>
+                <dd>{{ company.createdByName ?? 'Conta excluída' }}</dd>
                 <dt>CNPJ</dt>
                 <dd>{{ company.cnpj || 'Não informado' }}</dd>
                 <dt>Site</dt>
@@ -92,7 +92,7 @@ import { safeHttpUrl } from '../shared/url';
                         <strong>{{ equivalent.name }}</strong>
                         <span class="muted">
                           · {{ equivalent.cnpj || 'CNPJ não informado' }} ·
-                          {{ equivalent.createdByName }}
+                          {{ equivalent.createdByName ?? 'Conta excluída' }}
                         </span>
                       </span>
                       <span
@@ -272,7 +272,12 @@ export class AdminCompanies {
       label: 'Cadastrada por',
       allLabel: 'Todos os responsáveis',
       options: Array.from(
-        new Map(companies.map((company) => [String(company.createdById), company.createdByName])),
+        new Map(
+          companies.map((company) => [
+            String(company.createdById),
+            company.createdByName ?? 'Conta excluída',
+          ]),
+        ),
         ([value, label]) => ({ value, label }),
       ).sort((a, b) => compareText(a.label, b.label)),
     };

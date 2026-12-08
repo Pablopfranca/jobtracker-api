@@ -32,6 +32,12 @@ public class User {
 
     @Column private LocalDateTime passwordChangedAt;
 
+    @Column(name = "deletion_requested_at")
+    private LocalDateTime deletionRequestedAt;
+
+    @Column(name = "deletion_cancel_hash", length = 64)
+    private String deletionCancelHash;
+
     protected User() {}
 
     public User(String name, String email, String password, UserRole role) {
@@ -89,5 +95,27 @@ public class User {
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
+    }
+
+    public LocalDateTime getDeletionRequestedAt() {
+        return deletionRequestedAt;
+    }
+
+    public String getDeletionCancelHash() {
+        return deletionCancelHash;
+    }
+
+    public boolean isPendingDeletion() {
+        return deletionRequestedAt != null;
+    }
+
+    public void requestDeletion(String cancelHash, LocalDateTime requestedAt) {
+        this.deletionRequestedAt = requestedAt;
+        this.deletionCancelHash = cancelHash;
+    }
+
+    public void cancelDeletion() {
+        this.deletionRequestedAt = null;
+        this.deletionCancelHash = null;
     }
 }

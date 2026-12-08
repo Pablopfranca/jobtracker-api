@@ -18,4 +18,8 @@ public interface EmailChangeTokenRepository extends JpaRepository<EmailChangeTok
     long countByUserIdAndCreatedAtAfter(Long userId, LocalDateTime createdAfter);
 
     List<EmailChangeToken> findByUserIdAndUsedAtIsNull(Long userId);
+
+    List<EmailChangeToken> findByUserId(Long userId);
+
+    void deleteByExpiresAtBefore(LocalDateTime cutoff);
 }

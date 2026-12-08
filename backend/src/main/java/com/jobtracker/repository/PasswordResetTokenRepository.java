@@ -18,4 +18,8 @@ public interface PasswordResetTokenRepository extends JpaRepository<PasswordRese
     long countByUserIdAndCreatedAtAfter(Long userId, LocalDateTime createdAfter);
 
     List<PasswordResetToken> findByUserIdAndUsedAtIsNull(Long userId);
+
+    List<PasswordResetToken> findByUserId(Long userId);
+
+    void deleteByExpiresAtBefore(LocalDateTime cutoff);
 }
