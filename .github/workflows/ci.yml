@@ -83,6 +83,17 @@ jobs:
       - name: Permissão do Maven Wrapper
         run: chmod +x mvnw
 
+      - name: Baixar Maven 3.9.9 (com novas tentativas em falha de rede)
+        run: |
+          for tentativa in 1 2 3 4 5; do
+            if ./mvnw -v; then
+              exit 0
+            fi
+            echo "Falha ao baixar o Maven (tentativa $tentativa de 5). Nova tentativa em 20 segundos."
+            sleep 20
+          done
+          exit 1
+
       - name: Spotless
         run: ./mvnw -B -ntp spotless:check
 
