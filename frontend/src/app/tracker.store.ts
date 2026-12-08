@@ -1,6 +1,6 @@
 ﻿import { Injectable, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Api, Application, Company, Stage, Summary } from './api';
+import { Api, Application, Company, Stage, StageDistribution, Summary } from './api';
 
 @Injectable({ providedIn: 'root' })
 export class TrackerStore {
@@ -14,6 +14,7 @@ export class TrackerStore {
   readonly companies = signal<Company[]>([]);
   readonly stages = signal<Stage[]>([]);
   readonly summary = signal<Summary | null>(null);
+  readonly distribution = signal<StageDistribution[]>([]);
   register = false;
   credentials = { name: '', email: '', password: '' };
 
@@ -57,11 +58,12 @@ export class TrackerStore {
     );
   }
   async load() {
-    const [applications, companies, stages, summary] = await Promise.all([
+    const [applications, companies, stages, summary, distribution] = await Promise.all([
       this.api.get<Application[]>('/applications'),
       this.api.get<Company[]>('/companies'),
       this.api.get<Stage[]>('/stages'),
       this.api.get<Summary>('/dashboard/summary'),
+      this.api.get<StageDistribution[]>('/dashboard/status-distribution'),
     ]);
     this.applications.set(applications);
     this.companies.set(companies);
@@ -69,6 +71,7 @@ export class TrackerStore {
       stages.filter((s) => s.isActive).sort((a, b) => a.position - b.position || a.id - b.id),
     );
     this.summary.set(summary);
+    this.distribution.set(distribution);
   }
   login() {
     void this.run(async () => {
@@ -83,6 +86,7 @@ export class TrackerStore {
     this.companies.set([]);
     this.stages.set([]);
     this.summary.set(null);
+    this.distribution.set([]);
     this.error.set('');
     this.dismissToast();
   }

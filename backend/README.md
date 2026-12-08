@@ -104,6 +104,17 @@ Na atualização de bancos existentes, cópias das etapas padrão são consolida
 inclusive nos vínculos das candidaturas e do histórico. Etapas personalizadas
 antigas ficam inativas e fora do catálogo, mantendo os vínculos históricos.
 
+## Indicadores do dashboard
+
+`GET /api/dashboard/summary` e `GET /api/dashboard/status-distribution` usam as mesmas regras.
+Registros excluídos (exclusão lógica) não entram em nenhum indicador.
+
+- `totalApplications`: todas as candidaturas não excluídas, inclusive as que estão em etapas desativadas.
+- `activeApplications` (**Em andamento**): candidaturas em etapas que não são finais, inclusive etapas desativadas.
+- `finalApplications` (**Finalizadas**): candidaturas em etapas marcadas como finais no catálogo. Etapa final não significa contratação. O superadmin pode marcar outras etapas como finais, então o nome não deve ser lido como contratação.
+- A distribuição tem um item por etapa ativa (`stageId`, `stageName`, `color`, `count`, `historical: false`). Candidaturas em etapas desativadas, ou fora do catálogo ativo, entram num único item com `stageName: "Etapa desativada"`, `historical: true` e sem `stageId`. A soma de `count` é igual a `totalApplications`.
+- O filtro de situação da lista usa as mesmas regras de Em andamento e Finalizadas.
+
 ## Autenticação
 
 1. `POST /api/auth/register`

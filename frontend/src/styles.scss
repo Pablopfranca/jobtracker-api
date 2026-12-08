@@ -303,6 +303,62 @@ router-outlet + * {
   font-variant-numeric: tabular-nums;
 }
 
+/* Distribuição por etapa */
+.distribution-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.distribution-list li {
+  display: grid;
+  grid-template-columns: minmax(160px, 1fr) 2fr auto;
+  align-items: center;
+  gap: 16px;
+}
+.distribution-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.distribution-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.distribution-track {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-primary-soft);
+}
+.distribution-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transition: width var(--duration) var(--ease);
+}
+.distribution-list li.historical .distribution-label {
+  color: var(--color-muted);
+  font-style: italic;
+}
+.distribution-count {
+  min-width: 2ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px) {
+  .distribution-list li {
+    grid-template-columns: 1fr auto;
+  }
+  .distribution-track {
+    grid-column: 1 / -1;
+  }
+}
+
 /* ==========================================================================
    Formulários
    ========================================================================== */

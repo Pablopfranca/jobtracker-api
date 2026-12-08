@@ -59,6 +59,15 @@ export interface Summary {
   finalApplications: number;
 }
 
+/** Item da distribuição por etapa. Itens históricos agrupam etapas desativadas e não têm stageId. */
+export interface StageDistribution {
+  stageId?: number;
+  stageName: string;
+  color: string;
+  count: number;
+  historical: boolean;
+}
+
 export interface ApplicationHistory {
   id: number;
   previousStageId: number | null;
