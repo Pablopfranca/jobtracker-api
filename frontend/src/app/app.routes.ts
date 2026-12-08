@@ -27,6 +27,10 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/email-confirm').then((m) => m.EmailConfirm),
   },
   {
+    path: 'cancelar-exclusao',
+    loadComponent: () => import('./pages/cancel-deletion').then((m) => m.CancelDeletion),
+  },
+  {
     path: 'admin/empresas-pendentes',
     canActivate: [superAdminGuard],
     loadComponent: () => import('./pages/admin-companies').then((m) => m.AdminCompanies),

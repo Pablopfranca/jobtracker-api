@@ -2,6 +2,7 @@ package com.jobtracker.repository;
 
 import com.jobtracker.entity.Company;
 import com.jobtracker.enums.CompanyApprovalStatus;
+import java.time.LocalDateTime;
 import java.util.*;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -19,4 +20,10 @@ public interface CompanyRepository extends JpaRepository<Company, Long> {
 
     boolean existsByNormalizedNameAndApprovalStatusAndDeletedAtIsNull(
             String name, CompanyApprovalStatus status);
+
+    List<Company> findByCreatedById(Long userId);
+
+    List<Company> findByReviewedById(Long userId);
+
+    List<Company> findByDeletedAtBefore(LocalDateTime cutoff);
 }

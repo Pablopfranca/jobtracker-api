@@ -51,7 +51,12 @@ public class AuthService {
 
     public AuthResponse login(AuthLoginRequest r) {
         auth.authenticate(new UsernamePasswordAuthenticationToken(r.email(), r.password()));
-        return response(users.findByEmailIgnoreCase(r.email()).orElseThrow());
+        var user = users.findByEmailIgnoreCase(r.email()).orElseThrow();
+        if (user.isPendingDeletion()) {
+            throw new IllegalStateException(
+                    "Esta conta está em processo de exclusão. Use o link enviado por e-mail para cancelar.");
+        }
+        return response(user);
     }
 
     public AuthUserResponse me(String email) {

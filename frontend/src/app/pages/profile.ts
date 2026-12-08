@@ -17,6 +17,8 @@ export class Profile {
   readonly ready = signal(false);
   readonly loadError = signal('');
   readonly saving = signal(false);
+  readonly exporting = signal(false);
+  readonly deleting = signal(false);
   readonly emailRequesting = signal(false);
   readonly reading = signal(false);
   readonly success = signal('');
@@ -31,6 +33,9 @@ export class Profile {
   currentPassword = '';
   newPassword = '';
   passwordConfirmation = '';
+  exportPassword = '';
+  deletePassword = '';
+  deleteConfirmation = '';
 
   constructor() {
     void this.load();
@@ -193,6 +198,64 @@ export class Profile {
     if (this.busy()) return;
     this.draft.set(this.store.api.session()?.profileImage ?? null);
     this.imageError.set('');
+  }
+
+  async exportData(form: NgForm) {
+    const password = this.exportPassword;
+    const token = this.store.api.session()?.token;
+    if (this.busy() || form.invalid || !password) return;
+    this.exporting.set(true);
+    this.success.set('');
+    this.emailChangeMessage.set('');
+    this.store.error.set('');
+    try {
+      const archive = await this.store.api.exportPersonalData(password);
+      if (!this.isCurrent(token)) return;
+      this.exportPassword = '';
+      form.resetForm();
+      this.downloadArchive(archive);
+      this.success.set('Exportação gerada. O download do arquivo começou.');
+    } catch (error) {
+      if (this.isCurrent(token)) this.store.reportError(error);
+    } finally {
+      this.exporting.set(false);
+    }
+  }
+
+  downloadArchive(archive: Blob) {
+    const url = URL.createObjectURL(archive);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `jobtracker-dados-${new Date().toISOString().slice(0, 10)}.zip`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  async deleteAccount(form: NgForm) {
+    const token = this.store.api.session()?.token;
+    if (
+      this.busy() ||
+      form.invalid ||
+      !this.deletePassword ||
+      this.deleteConfirmation.trim() !== 'EXCLUIR'
+    )
+      return;
+    this.deleting.set(true);
+    this.success.set('');
+    this.store.error.set('');
+    try {
+      const response = await this.store.api.deleteAccount(
+        this.deletePassword,
+        this.deleteConfirmation.trim(),
+      );
+      if (!this.isCurrent(token)) return;
+      this.store.logout();
+      this.store.notify(response.message);
+    } catch (error) {
+      if (this.isCurrent(token)) this.store.reportError(error);
+    } finally {
+      this.deleting.set(false);
+    }
   }
 
   private async save(action: () => Promise<string>) {

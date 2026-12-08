@@ -37,7 +37,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             if (jwt.isValid(token)) {
                 String email = jwt.extractEmail(token);
                 var user = userRepository.findByEmailIgnoreCase(email);
-                if (user.isPresent() && jwt.isValidForUser(token, user.get())) {
+                if (user.isPresent()
+                        && !user.get().isPendingDeletion()
+                        && jwt.isValidForUser(token, user.get())) {
                     UserDetails details = users.loadUserByUsername(email);
                     var auth =
                             new UsernamePasswordAuthenticationToken(

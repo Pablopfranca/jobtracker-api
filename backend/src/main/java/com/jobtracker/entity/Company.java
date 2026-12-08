@@ -30,7 +30,7 @@ public class Company {
     private CompanyApprovalStatus approvalStatus;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "created_by", nullable = false)
+    @JoinColumn(name = "created_by")
     private User createdBy;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -83,6 +83,17 @@ public class Company {
         this.website = website;
         this.description = description;
         this.updatedAt = LocalDateTime.now();
+    }
+
+    /**
+     * Remove o vínculo com o criador ao excluir a conta; a empresa aprovada permanece no catálogo.
+     */
+    public void detachCreator() {
+        this.createdBy = null;
+    }
+
+    public void detachReviewer() {
+        this.reviewedBy = null;
     }
 
     public void review(CompanyApprovalStatus status, User reviewer, String notes) {
@@ -139,5 +150,9 @@ public class Company {
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
+    }
+
+    public LocalDateTime getDeletedAt() {
+        return deletedAt;
     }
 }

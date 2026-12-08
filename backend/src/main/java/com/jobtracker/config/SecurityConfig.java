@@ -40,6 +40,7 @@ public class SecurityConfig {
                                                 "/api/auth/forgot-password/**",
                                                 "/api/auth/me/email/confirm",
                                                 "/api/auth/me/email/change-confirm",
+                                                "/api/auth/me/deletion/cancel",
                                                 "/swagger-ui/**",
                                                 "/swagger-ui.html",
                                                 "/v3/api-docs/**",

@@ -184,7 +184,7 @@ import { safeHttpUrl } from '../shared/url';
               <dt>Situação</dt>
               <dd>{{ status(selected.approvalStatus) }}</dd>
               <dt>Cadastrada por</dt>
-              <dd>{{ selected.createdByName }}</dd>
+              <dd>{{ selected.createdByName ?? 'Conta excluída' }}</dd>
               @if (selected.reviewNotes) {
                 <dt>Observações da análise</dt>
                 <dd>{{ selected.reviewNotes }}</dd>

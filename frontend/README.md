@@ -49,15 +49,24 @@ possuem páginas próprias: `/candidaturas/:id` para visualizar e
 `/candidaturas/:id/editar` para editar o registro selecionado. Após salvar,
 a edição retorna à lista de candidaturas.
 
-A exclusão solicita confirmação e preserva os dados no banco. Empresas e
-candidaturas usam `deleted_at`; etapas são desativadas com `is_active = false`.
-Registros excluídos saem das listas e candidaturas excluídas deixam de compor
-os totais. Os vínculos, as anotações e o histórico existentes são preservados.
-Uma candidatura pode manter sua empresa excluída ou etapa desativada durante
-a edição, mas esses registros não ficam disponíveis para novos vínculos.
+A exclusão solicita confirmação e marca o registro como excluído (`deleted_at`).
+Empresas e candidaturas excluídas saem das listas e candidaturas excluídas
+deixam de compor os totais. Os dados continuam guardados por até 365 dias e
+depois são eliminados definitivamente; cópias de backup são descartadas em até
+90 dias. Etapas são desativadas com `is_active = false`. Uma candidatura pode
+manter sua empresa excluída ou etapa desativada durante a edição, mas esses
+registros não ficam disponíveis para novos vínculos.
 
 Somente o criador pode editar ou excluir uma empresa, e empresas aprovadas
 permanecem protegidas contra edição e exclusão direta, conforme as regras da API.
+Quando a conta do criador é excluída, uma empresa aprovada continua no catálogo
+com o criador marcado como “Conta excluída”.
+
+No perfil, a seção “Exportar meus dados” gera um ZIP com JSON e CSV, após
+confirmação da senha atual. A seção “Excluir conta” exige senha e a palavra
+`EXCLUIR`. A conta entra em carência de 30 dias: o login fica bloqueado e um
+e-mail traz o link para cancelar, aberto em `/cancelar-exclusao`. Depois da
+carência, os dados pessoais são eliminados.
 
 ## Build
 
