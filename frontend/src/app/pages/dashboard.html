@@ -39,6 +39,41 @@
     </article>
   </div>
 }
+@if (store.distribution().length) {
+  <section class="list-panel distribution-panel" aria-labelledby="distribution-heading">
+    <div class="list-heading">
+      <div>
+        <h2 id="distribution-heading">Distribuição por etapa</h2>
+        <p>
+          Todas as candidaturas não excluídas. Etapas desativadas aparecem como histórico e entram
+          na soma.
+        </p>
+      </div>
+    </div>
+    <ul class="distribution-list">
+      @for (item of store.distribution(); track item.stageId ?? item.stageName) {
+        <li [class.historical]="item.historical">
+          <span class="distribution-label">
+            <span
+              class="distribution-dot"
+              [style.background]="item.color"
+              aria-hidden="true"
+            ></span>
+            {{ item.stageName }}
+          </span>
+          <span class="distribution-track" aria-hidden="true">
+            <span
+              class="distribution-fill"
+              [style.width.%]="percent(item.count)"
+              [style.background]="item.color"
+            ></span>
+          </span>
+          <strong class="distribution-count">{{ item.count }}</strong>
+        </li>
+      }
+    </ul>
+  </section>
+}
 <section class="list-panel" aria-labelledby="applications-heading" [attr.aria-busy]="store.busy()">
   <div class="list-heading">
     <div>

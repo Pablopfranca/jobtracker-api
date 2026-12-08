@@ -62,6 +62,10 @@ Para rodar também os testes PostgreSQL (`*IT.java`), que exigem o Docker em exe
 
 Detalhes em [backend/README.md](backend/README.md#verificações-e-testes).
 
+## Indicadores e filtros
+
+O dashboard mostra total, em andamento, finalizadas e a distribuição por etapa. Candidaturas em etapas desativadas continuam no total e aparecem no grupo "Etapa desativada", e a soma da distribuição é igual ao total. "Finalizadas" significa etapa final do catálogo, não contratação. As regras completas estão em [backend/README.md](backend/README.md#indicadores-do-dashboard).
+
 ## Formatação
 
 O frontend usa Prettier com dois espaços de indentação. Na pasta `frontend`,

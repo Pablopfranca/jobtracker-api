@@ -185,19 +185,24 @@ class PostgresDomainIT {
                     Map.of("stageId", deactivatedStage),
                     400);
 
-            // Registro do comportamento atual, com decisão de produto pendente: a candidatura
-            // conta no total, mas a distribuição por etapa considera apenas etapas ativas.
+            // A candidatura em etapa desativada conta no total e aparece no grupo histórico da
+            // distribuição, então a soma bate com o total não excluído.
             assertEquals(
                     3,
                     request(get("/api/dashboard/summary"), token, null, 200)
                             .get("totalApplications")
                             .asInt());
             int distributed = 0;
+            int historical = 0;
             for (JsonNode stage :
                     request(get("/api/dashboard/status-distribution"), token, null, 200)) {
                 distributed += stage.get("count").asInt();
+                if (stage.get("historical").asBoolean()) {
+                    historical += stage.get("count").asInt();
+                }
             }
-            assertEquals(2, distributed);
+            assertEquals(3, distributed);
+            assertEquals(1, historical);
         } finally {
             send(patch("/api/admin/stages/" + deactivatedStage + "/activate"), admin, 204);
         }

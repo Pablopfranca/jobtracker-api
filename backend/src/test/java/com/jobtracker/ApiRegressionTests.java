@@ -843,6 +843,102 @@ class ApiRegressionTests {
                         email));
     }
 
+    @Test
+    void dashboardDistributionKeepsDeactivatedStageAndIgnoresDeletedRecords() throws Exception {
+        String token = register(UUID.randomUUID() + "@example.com");
+        String admin =
+                request(
+                                post("/api/auth/login"),
+                                null,
+                                Map.of("email", "admin@jobtracker.local", "password", "Admin123!"),
+                                200)
+                        .get("token")
+                        .asText();
+        long companyId =
+                request(
+                                post("/api/companies"),
+                                token,
+                                Map.of("name", "Metricas " + UUID.randomUUID()),
+                                201)
+                        .get("id")
+                        .asLong();
+        long deactivatedStage =
+                request(get("/api/stages"), token, null, 200).get(3).get("id").asLong();
+        String stagePath = "/api/admin/stages/" + deactivatedStage;
+        long inDeactivatedStage =
+                request(
+                                post("/api/applications"),
+                                token,
+                                Map.of(
+                                        "companyId",
+                                        companyId,
+                                        "jobTitle",
+                                        "Vaga em etapa desativada",
+                                        "appliedAt",
+                                        "2026-12-02"),
+                                201)
+                        .get("id")
+                        .asLong();
+        request(
+                patch("/api/applications/" + inDeactivatedStage + "/stage"),
+                token,
+                Map.of("stageId", deactivatedStage),
+                200);
+        request(
+                post("/api/applications"),
+                token,
+                Map.of(
+                        "companyId",
+                        companyId,
+                        "jobTitle",
+                        "Vaga na etapa inicial",
+                        "appliedAt",
+                        "2026-12-02"),
+                201);
+        long deleted =
+                request(
+                                post("/api/applications"),
+                                token,
+                                Map.of(
+                                        "companyId",
+                                        companyId,
+                                        "jobTitle",
+                                        "Vaga excluída",
+                                        "appliedAt",
+                                        "2026-12-02"),
+                                201)
+                        .get("id")
+                        .asLong();
+        mvc.perform(patch(stagePath + "/deactivate").header("Authorization", "Bearer " + admin))
+                .andExpect(status().isNoContent());
+        try {
+            mvc.perform(
+                            delete("/api/applications/" + deleted)
+                                    .header("Authorization", "Bearer " + token))
+                    .andExpect(status().isNoContent());
+            JsonNode summary = request(get("/api/dashboard/summary"), token, null, 200);
+            assertEquals(2, summary.get("totalApplications").asInt());
+            assertEquals(2, summary.get("activeApplications").asInt());
+            assertEquals(0, summary.get("finalApplications").asInt());
+            int distributed = 0;
+            int historical = 0;
+            for (JsonNode stage :
+                    request(get("/api/dashboard/status-distribution"), token, null, 200)) {
+                distributed += stage.get("count").asInt();
+                if (stage.get("historical").asBoolean()) {
+                    historical += stage.get("count").asInt();
+                    assertEquals("Etapa desativada", stage.get("stageName").asText());
+                    assertFalse(stage.has("stageId"));
+                }
+            }
+            assertEquals(2, distributed);
+            assertEquals(1, historical);
+        } finally {
+            mvc.perform(patch(stagePath + "/activate").header("Authorization", "Bearer " + admin))
+                    .andExpect(status().isNoContent());
+        }
+    }
+
     private String register(String email) throws Exception {
         return request(
                         post("/api/auth/register"),

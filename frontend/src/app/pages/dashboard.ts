@@ -105,6 +105,13 @@ export class Dashboard {
       },
     ],
   });
+  readonly distributionTotal = computed(() =>
+    this.store.distribution().reduce((sum, item) => sum + item.count, 0),
+  );
+  percent(count: number) {
+    const total = this.distributionTotal();
+    return total ? (count / total) * 100 : 0;
+  }
   private stagePosition(id: number) {
     const index = this.store.stages().findIndex((stage) => stage.id === id);
     return index < 0 ? this.store.stages().length : index;
