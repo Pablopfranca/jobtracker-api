@@ -1,0 +1,161 @@
+.resume-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  align-items: start;
+  gap: 24px;
+}
+.resume-form {
+  min-width: 0;
+}
+.editor-status {
+  grid-column: 1;
+  margin: 0;
+}
+.resume-sidebar {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.resume-form section,
+.sidebar-card {
+  padding: 24px;
+  margin-bottom: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-surface, #fff);
+}
+.resume-form h2,
+.sidebar-card h2 {
+  margin-top: 0;
+}
+.resume-sidebar {
+  position: sticky;
+  top: 24px;
+  min-width: 0;
+}
+.export-button {
+  width: 100%;
+}
+.version-list {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  max-height: 55dvh;
+  overflow: auto;
+}
+.version-list button {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  align-items: start;
+  text-align: left;
+}
+.version-list span {
+  font-size: 0.875rem;
+}
+.version-list strong {
+  overflow-wrap: anywhere;
+}
+.version-list [aria-current='true'] {
+  border-color: var(--color-primary);
+  background: #eff4ff;
+  color: var(--color-primary);
+}
+.save-actions {
+  margin-bottom: 24px;
+}
+.resume-form .ng-invalid.ng-touched:not(form):not(fieldset) {
+  border-color: var(--color-danger, #b42318);
+}
+label {
+  margin-bottom: 16px;
+}
+.check {
+  flex-direction: row;
+  align-items: start;
+  line-height: 1.5;
+}
+.check input {
+  width: auto;
+  margin-top: 3px;
+}
+.resume-item {
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 20px;
+  margin-bottom: 24px;
+}
+.resume-item legend {
+  font-weight: 600;
+  padding: 0 8px;
+}
+.legacy-data {
+  padding: 20px;
+  margin-bottom: 24px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: #fffbea;
+  overflow-wrap: anywhere;
+}
+.date-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.page-break {
+  margin-top: 20px;
+}
+iframe {
+  box-sizing: border-box;
+  width: 100%;
+  height: 760px;
+  border: 1px solid var(--color-border);
+  margin: 24px 0 16px;
+}
+.actions {
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+.export-dialog {
+  box-sizing: border-box;
+  width: min(1000px, calc(100vw - 32px));
+  max-width: 1000px;
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+}
+.export-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.export-header h2 {
+  margin: 0;
+}
+.export-dialog iframe {
+  height: min(65dvh, 760px);
+}
+@container workspace (max-width: 850px) {
+  .resume-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .resume-sidebar {
+    position: static;
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .version-list {
+    max-height: 220px;
+  }
+}
+@container workspace (max-width: 600px) {
+  .date-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .resume-form section,
+  .sidebar-card {
+    padding: 16px;
+  }
+}

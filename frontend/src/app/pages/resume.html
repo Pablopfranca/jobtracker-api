@@ -1,0 +1,687 @@
+﻿<div class="heading">
+  <div>
+    <p class="eyebrow">MINHA CONTA</p>
+    <h1>Meu currículo</h1>
+  </div>
+  <a routerLink="/">Voltar às candidaturas</a>
+</div>
+<p>
+  Preencha apenas informações reais. Edite a versão selecionada ou crie uma nova versão. Seções
+  vazias não aparecem no currículo.
+</p>
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (message()) {
+  <p class="success" role="status">{{ message() }}</p>
+}
+@if (!ready()) {
+  <button type="button" (click)="load()" [disabled]="busy()">
+    {{ busy() ? 'Carregando…' : 'Tentar novamente' }}
+  </button>
+} @else {
+  <div class="resume-layout" [attr.aria-busy]="busy()">
+    @if (creating()) {
+      <p class="editor-status" role="status">
+        Nova versão
+        @if (basedOn(); as source) {
+          — dados copiados de “{{ versionLabel(source) }}”.
+        } @else {
+          — preencha os dados do seu primeiro currículo.
+        }
+      </p>
+    } @else if (selected(); as version) {
+      <p class="editor-status">Editando “{{ versionLabel(version) }}”.</p>
+    } @else {
+      <p class="editor-status">Selecione “Criar nova versão” para preencher ou alterar os dados.</p>
+    }
+    <form #resumeForm="ngForm" class="resume-form" (ngSubmit)="save()">
+      <fieldset [disabled]="busy() || (!creating() && !selected())">
+        <section aria-labelledby="version-name-title">
+          <h2 id="version-name-title">Identificação da versão</h2>
+          <label>
+            Nome da versão (opcional)
+            <input
+              name="versionName"
+              [(ngModel)]="versionName"
+              maxlength="100"
+              placeholder="Ex.: Currículo para vagas Java"
+            />
+          </label>
+          <p>Use um nome para encontrar esta versão na lista de currículos salvos.</p>
+        </section>
+        <section aria-labelledby="personal-title">
+          <h2 id="personal-title">Dados pessoais</h2>
+
+          <fieldset [disabled]="busy()">
+            <label>
+              Nome completo
+              <input name="name" [(ngModel)]="draft.name" required maxlength="150" />
+            </label>
+            <label>
+              E-mail
+              <input
+                type="email"
+                name="email"
+                [(ngModel)]="draft.email"
+                required
+                email
+                maxlength="180"
+              />
+            </label>
+            <label>
+              Telefone (opcional)
+              <input
+                #phoneInput
+                type="tel"
+                name="phone"
+                autocomplete="tel-national"
+                inputmode="numeric"
+                [ngModel]="draft.phone"
+                (ngModelChange)="updatePhone($event, phoneInput)"
+                placeholder="(11) 99999-9999"
+                maxlength="15"
+              />
+            </label>
+            <label>
+              Cidade e estado (opcional)
+              <input name="location" [(ngModel)]="draft.location" maxlength="200" />
+            </label>
+            <label>
+              Links (opcional, um por linha; até 8)
+              <textarea name="links" [(ngModel)]="links" rows="3" placeholder="https://"></textarea>
+            </label>
+            @if ((resumeForm.submitted || resumeForm.touched) && !personalValid()) {
+              <p class="error" role="alert">
+                Informe nome, e-mail válido e até oito links completos com http:// ou https://.
+              </p>
+            }
+          </fieldset>
+        </section>
+        <section aria-labelledby="summary-title">
+          <h2 id="summary-title">Resumo</h2>
+
+          <fieldset [disabled]="busy()">
+            <p>
+              Esta seção é opcional. Informe somente dados que você deseja incluir no currículo.
+            </p>
+            <label>
+              Resumo
+              <textarea
+                name="content"
+                [(ngModel)]="draft.sections[0].content"
+                rows="9"
+                maxlength="12000"
+              ></textarea>
+            </label>
+            <label class="check">
+              <input
+                type="checkbox"
+                name="pageBreak"
+                [(ngModel)]="draft.sections[0].pageBreakBefore"
+              />
+              Iniciar esta seção em nova página
+            </label>
+          </fieldset>
+        </section>
+        <section aria-labelledby="experiences-title">
+          <h2 id="experiences-title">Experiências profissionais</h2>
+          @if (draft.sections[1].content) {
+            <aside class="legacy-data" aria-label="Texto da versão anterior">
+              <h3>Texto da versão anterior</h3>
+              <p class="preserve-lines">{{ draft.sections[1].content }}</p>
+              <p>Cadastre os itens abaixo e remova o texto anterior para evitar repetições.</p>
+              <button type="button" (click)="draft.sections[1].content = ''" [disabled]="busy()">
+                Remover texto anterior desta revisão
+              </button>
+            </aside>
+          }
+
+          <p>
+            Adicione uma experiência por registro. Se você ainda não tem experiência profissional,
+            deixe esta seção vazia.
+          </p>
+
+          <fieldset [disabled]="busy()">
+            @for (experience of draft.experiences; track experience; let index = $index) {
+              <fieldset class="resume-item" [ngModelGroup]="itemKey(experience)">
+                <legend>Experiência {{ index + 1 }}</legend>
+                <label>
+                  Empresa
+                  <input name="company" [(ngModel)]="experience.company" required maxlength="180" />
+                </label>
+                <label>
+                  Cargo
+                  <input name="role" [(ngModel)]="experience.role" required maxlength="180" />
+                </label>
+                <div class="date-fields">
+                  <label>
+                    Data de início
+                    <input
+                      type="date"
+                      name="startDate"
+                      [(ngModel)]="experience.startDate"
+                      required
+                    />
+                  </label>
+                  @if (!experience.current) {
+                    <label>
+                      Data de término
+                      <input
+                        type="date"
+                        name="endDate"
+                        [(ngModel)]="experience.endDate"
+                        [min]="experience.startDate"
+                        required
+                      />
+                    </label>
+                  }
+                </div>
+                <label class="check">
+                  <input
+                    type="checkbox"
+                    name="current"
+                    [(ngModel)]="experience.current"
+                    (ngModelChange)="experience.endDate = null"
+                  />
+                  Trabalho atualmente nesta empresa
+                </label>
+                <label>
+                  Atividades e resultados (opcional)
+                  <textarea
+                    name="description"
+                    [(ngModel)]="experience.description"
+                    rows="5"
+                    maxlength="6000"
+                  ></textarea>
+                </label>
+                @if (experience.startDate && !periodValid(experience)) {
+                  <p class="error" role="alert">
+                    Informe um término igual ou posterior ao início, ou marque trabalho atual.
+                  </p>
+                }
+                <button
+                  type="button"
+                  class="danger"
+                  (click)="removeExperience(index)"
+                  [attr.aria-label]="'Remover experiência ' + (index + 1)"
+                >
+                  Remover experiência
+                </button>
+              </fieldset>
+            }
+            <button
+              type="button"
+              (click)="addExperience()"
+              [disabled]="draft.experiences.length >= 30"
+            >
+              Adicionar experiência
+            </button>
+            <label class="check page-break">
+              <input
+                type="checkbox"
+                name="experiencePageBreak"
+                [(ngModel)]="draft.sections[1].pageBreakBefore"
+              />
+              Iniciar experiências em nova página
+            </label>
+          </fieldset>
+        </section>
+        <section aria-labelledby="educations-title">
+          <h2 id="educations-title">Formação</h2>
+          @if (draft.sections[2].content) {
+            <aside class="legacy-data" aria-label="Texto da versão anterior">
+              <h3>Texto da versão anterior</h3>
+              <p class="preserve-lines">{{ draft.sections[2].content }}</p>
+              <p>Cadastre os itens abaixo e remova o texto anterior para evitar repetições.</p>
+              <button type="button" (click)="draft.sections[2].content = ''" [disabled]="busy()">
+                Remover texto anterior desta revisão
+              </button>
+            </aside>
+          }
+
+          <p>
+            Adicione um registro para cada curso ou formação que deseja incluir. Esta seção é
+            opcional.
+          </p>
+
+          <fieldset [disabled]="busy()">
+            @for (education of draft.educations; track education; let index = $index) {
+              <fieldset class="resume-item" [ngModelGroup]="itemKey(education)">
+                <legend>Formação {{ index + 1 }}</legend>
+                <label>
+                  Instituição
+                  <input
+                    name="institution"
+                    [(ngModel)]="education.institution"
+                    required
+                    maxlength="180"
+                  />
+                </label>
+                <label>
+                  Curso
+                  <input name="course" [(ngModel)]="education.course" required maxlength="180" />
+                </label>
+                <label>
+                  Nível de formação
+                  <select name="level" [(ngModel)]="education.level" required>
+                    <option value="" disabled>Selecione o nível</option>
+                    @for (level of educationLevels; track level) {
+                      <option [value]="level">{{ level }}</option>
+                    }
+                  </select>
+                </label>
+                <label>
+                  Situação
+                  <select
+                    name="status"
+                    [(ngModel)]="education.status"
+                    (ngModelChange)="education.endDate = null"
+                    required
+                  >
+                    <option value="" disabled>Selecione a situação</option>
+                    @for (status of educationStatuses; track status) {
+                      <option [value]="status">{{ status }}</option>
+                    }
+                  </select>
+                </label>
+                <div class="date-fields">
+                  <label>
+                    Data de início
+                    <input
+                      type="date"
+                      name="startDate"
+                      [(ngModel)]="education.startDate"
+                      required
+                    />
+                  </label>
+                  @if (education.status && education.status !== 'Em andamento') {
+                    <label>
+                      Data de término
+                      <input
+                        type="date"
+                        name="endDate"
+                        [(ngModel)]="education.endDate"
+                        [min]="education.startDate"
+                        required
+                      />
+                    </label>
+                  }
+                </div>
+                @if (education.startDate && education.status && !educationPeriodValid(education)) {
+                  <p class="error" role="alert">
+                    Informe um término igual ou posterior ao início. Para formação em andamento,
+                    selecione essa situação.
+                  </p>
+                }
+                <button
+                  type="button"
+                  class="danger"
+                  (click)="removeEducation(index)"
+                  [attr.aria-label]="'Remover formação ' + (index + 1)"
+                >
+                  Remover formação
+                </button>
+              </fieldset>
+            }
+            <button
+              type="button"
+              (click)="addEducation()"
+              [disabled]="draft.educations.length >= 30"
+            >
+              Adicionar formação
+            </button>
+            <label class="check page-break">
+              <input
+                type="checkbox"
+                name="educationPageBreak"
+                [(ngModel)]="draft.sections[2].pageBreakBefore"
+              />
+              Iniciar formação em nova página
+            </label>
+          </fieldset>
+        </section>
+        <section aria-labelledby="skills-title">
+          <h2 id="skills-title">Habilidades</h2>
+          @if (draft.sections[3].content) {
+            <aside class="legacy-data" aria-label="Texto da versão anterior">
+              <h3>Texto da versão anterior</h3>
+              <p class="preserve-lines">{{ draft.sections[3].content }}</p>
+              <p>Cadastre os itens abaixo e remova o texto anterior para evitar repetições.</p>
+              <button type="button" (click)="draft.sections[3].content = ''" [disabled]="busy()">
+                Remover texto anterior desta revisão
+              </button>
+            </aside>
+          }
+
+          <p>
+            Adicione uma habilidade por registro. Categoria e nível são opcionais; escolha apenas o
+            que corresponde ao seu conhecimento.
+          </p>
+
+          <fieldset [disabled]="busy()">
+            @for (skill of draft.skills; track skill; let index = $index) {
+              <fieldset class="resume-item" [ngModelGroup]="itemKey(skill)">
+                <legend>Habilidade {{ index + 1 }}</legend>
+                <label>
+                  Nome da habilidade
+                  <input name="name" [(ngModel)]="skill.name" required maxlength="120" />
+                </label>
+                <label>
+                  Categoria (opcional)
+                  <select name="category" [(ngModel)]="skill.category">
+                    <option value="">Não informar</option>
+                    @for (category of skillCategories; track category) {
+                      <option [value]="category">{{ category }}</option>
+                    }
+                  </select>
+                </label>
+                <label>
+                  Nível (opcional)
+                  <select name="level" [(ngModel)]="skill.level">
+                    <option value="">Não informar</option>
+                    @for (level of skillLevels; track level) {
+                      <option [value]="level">{{ level }}</option>
+                    }
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  class="danger"
+                  (click)="removeSkill(index)"
+                  [attr.aria-label]="'Remover habilidade ' + (index + 1)"
+                >
+                  Remover habilidade
+                </button>
+              </fieldset>
+            }
+            <button type="button" (click)="addSkill()" [disabled]="draft.skills.length >= 100">
+              Adicionar habilidade
+            </button>
+            <label class="check page-break">
+              <input
+                type="checkbox"
+                name="skillPageBreak"
+                [(ngModel)]="draft.sections[3].pageBreakBefore"
+              />
+              Iniciar habilidades em nova página
+            </label>
+          </fieldset>
+        </section>
+        <section aria-labelledby="languages-title">
+          <h2 id="languages-title">Idiomas</h2>
+          @if (draft.sections[4].content) {
+            <aside class="legacy-data" aria-label="Texto da versão anterior">
+              <h3>Texto da versão anterior</h3>
+              <p class="preserve-lines">{{ draft.sections[4].content }}</p>
+              <p>Cadastre os itens abaixo e remova o texto anterior para evitar repetições.</p>
+              <button type="button" (click)="draft.sections[4].content = ''" [disabled]="busy()">
+                Remover texto anterior desta revisão
+              </button>
+            </aside>
+          }
+
+          <p>
+            Adicione um registro para cada idioma que deseja incluir. Escolha o nível que
+            corresponde ao seu conhecimento. Esta seção é opcional.
+          </p>
+
+          <fieldset [disabled]="busy()">
+            @for (language of draft.languages; track language; let index = $index) {
+              <fieldset class="resume-item" [ngModelGroup]="itemKey(language)">
+                <legend>Idioma {{ index + 1 }}</legend>
+                <label>
+                  Idioma
+                  <input name="name" [(ngModel)]="language.name" required maxlength="100" />
+                </label>
+                <label>
+                  Nível de proficiência
+                  <select name="proficiency" [(ngModel)]="language.proficiency" required>
+                    <option value="" disabled>Selecione o nível</option>
+                    @for (proficiency of languageProficiencies; track proficiency) {
+                      <option [value]="proficiency">{{ proficiency }}</option>
+                    }
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  class="danger"
+                  (click)="removeLanguage(index)"
+                  [attr.aria-label]="'Remover idioma ' + (index + 1)"
+                >
+                  Remover idioma
+                </button>
+              </fieldset>
+            }
+            <button type="button" (click)="addLanguage()" [disabled]="draft.languages.length >= 30">
+              Adicionar idioma
+            </button>
+            <label class="check page-break">
+              <input
+                type="checkbox"
+                name="languagePageBreak"
+                [(ngModel)]="draft.sections[4].pageBreakBefore"
+              />
+              Iniciar idiomas em nova página
+            </label>
+          </fieldset>
+        </section>
+        <section aria-labelledby="projects-title">
+          <h2 id="projects-title">Projetos e certificações</h2>
+          @if (draft.sections[5].content) {
+            <aside class="legacy-data" aria-label="Texto da versão anterior">
+              <h3>Texto da versão anterior</h3>
+              <p class="preserve-lines">{{ draft.sections[5].content }}</p>
+              <p>Cadastre os itens abaixo e remova o texto anterior para evitar repetições.</p>
+              <button type="button" (click)="draft.sections[5].content = ''" [disabled]="busy()">
+                Remover texto anterior desta revisão
+              </button>
+            </aside>
+          }
+
+          <p>
+            Adicione um registro para cada projeto ou certificação que deseja incluir. Esta seção é
+            opcional.
+          </p>
+
+          <fieldset [disabled]="busy()">
+            @for (project of draft.projects; track project; let index = $index) {
+              <fieldset class="resume-item" [ngModelGroup]="itemKey(project)">
+                <legend>Projeto ou certificação {{ index + 1 }}</legend>
+                <label>
+                  Nome
+                  <input name="name" [(ngModel)]="project.name" required maxlength="180" />
+                </label>
+                <label>
+                  Tipo
+                  <select name="type" [(ngModel)]="project.type" required>
+                    <option value="" disabled>Selecione o tipo</option>
+                    @for (type of projectTypes; track type) {
+                      <option [value]="type">{{ type }}</option>
+                    }
+                  </select>
+                </label>
+                <label>
+                  Organização ou instituição (opcional)
+                  <input name="organization" [(ngModel)]="project.organization" maxlength="180" />
+                </label>
+                <label>
+                  Data de conclusão do projeto ou emissão da certificação (opcional)
+                  <input type="date" name="date" [(ngModel)]="project.date" />
+                </label>
+                <label>
+                  Descrição e participação (opcional)
+                  <textarea
+                    name="description"
+                    [(ngModel)]="project.description"
+                    rows="5"
+                    maxlength="6000"
+                  ></textarea>
+                </label>
+                <label>
+                  Link (opcional)
+                  <input
+                    type="url"
+                    name="url"
+                    [(ngModel)]="project.url"
+                    maxlength="500"
+                    placeholder="https://"
+                  />
+                </label>
+                @if (project.url && !projectUrlValid(project.url)) {
+                  <p class="error" role="alert">
+                    Informe um link completo com http:// ou https://.
+                  </p>
+                }
+                <button
+                  type="button"
+                  class="danger"
+                  (click)="removeProject(index)"
+                  [attr.aria-label]="'Remover projeto ou certificação ' + (index + 1)"
+                >
+                  Remover registro
+                </button>
+              </fieldset>
+            }
+            <button type="button" (click)="addProject()" [disabled]="draft.projects.length >= 30">
+              Adicionar projeto ou certificação
+            </button>
+            <label class="check page-break">
+              <input
+                type="checkbox"
+                name="projectPageBreak"
+                [(ngModel)]="draft.sections[5].pageBreakBefore"
+              />
+              Iniciar projetos e certificações em nova página
+            </label>
+          </fieldset>
+        </section>
+        @if (creating() || selected()) {
+          <div class="save-actions actions">
+            @if ((resumeForm.submitted || resumeForm.touched) && !validDraft()) {
+              <p class="error" role="alert">
+                Revise os campos destacados e complete os registros adicionados antes de salvar.
+              </p>
+            }
+            <button
+              type="submit"
+              [disabled]="
+                busy() || resumeForm.invalid || !validDraft() || (!creating() && !dirty())
+              "
+            >
+              {{ busy() ? 'Salvando…' : creating() ? 'Salvar nova versão' : 'Salvar alterações' }}
+            </button>
+            @if (creating()) {
+              <button type="button" (click)="cancelCreate()" [disabled]="busy()">Cancelar</button>
+            }
+          </div>
+        }
+      </fieldset>
+    </form>
+
+    <aside class="resume-sidebar" aria-label="Exportação e versões do currículo">
+      <section class="sidebar-card" aria-labelledby="export-sidebar-title">
+        <h2 id="export-sidebar-title">Seu currículo</h2>
+        <button
+          type="button"
+          class="export-button"
+          (click)="newVersion()"
+          [disabled]="busy() || creating()"
+        >
+          Criar nova versão
+        </button>
+        <p>Revise a prévia, escolha um modelo e baixe seu currículo em PDF ou Word.</p>
+        <button
+          type="button"
+          class="export-button"
+          (click)="showExport(exportDialog)"
+          [disabled]="busy() || creating() || !selected() || dirty()"
+        >
+          Exportar Currículo
+        </button>
+        @if (creating()) {
+          <p class="muted">Salve a nova versão para abrir a exportação.</p>
+        } @else if (dirty() && selected()) {
+          <p role="status">Salve as alterações para exportar a versão atualizada.</p>
+        } @else if (!selected()) {
+          <p class="muted">Salve seu currículo para abrir a exportação.</p>
+        }
+      </section>
+      <section class="sidebar-card" aria-labelledby="versions-title">
+        <h2 id="versions-title">Versões salvas</h2>
+        @if (versions().length) {
+          <ul class="version-list">
+            @for (version of versions(); track version.id) {
+              <li>
+                <button
+                  type="button"
+                  (click)="choose('' + version.id)"
+                  [attr.aria-current]="selected()?.id === version.id ? 'true' : null"
+                  [disabled]="busy()"
+                >
+                  <strong>{{ versionLabel(version) }}</strong>
+                  @if (version.name) {
+                    <span>Versão {{ version.id }}</span>
+                  }
+                  <span>Salva</span>
+                </button>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="muted">Nenhuma versão salva.</p>
+        }
+      </section>
+    </aside>
+  </div>
+}
+<dialog #exportDialog class="export-dialog" aria-labelledby="export-title" (close)="closeExport()">
+  <div class="export-header">
+    <h2 id="export-title">Exportar Currículo</h2>
+    <button type="button" (click)="exportDialog.close()" aria-label="Fechar exportação">
+      Fechar
+    </button>
+  </div>
+  <p>Escolha um modelo e confira a prévia antes de baixar seu currículo.</p>
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  <label>
+    Modelo do currículo
+    <select
+      [ngModel]="selectedTemplate()"
+      (ngModelChange)="chooseTemplate($event)"
+      [disabled]="busy() || !templates().length"
+    >
+      @for (template of templates(); track template.id) {
+        <option [value]="template.id">{{ template.name }}</option>
+      }
+    </select>
+  </label>
+  @if (busy()) {
+    <p role="status">Preparando arquivo…</p>
+  }
+  @if (exportPreview(); as url) {
+    <iframe [src]="url" title="Prévia do currículo no modelo selecionado"></iframe>
+    <a [href]="url" target="_blank" rel="noopener">Abrir prévia em outra aba</a>
+  } @else if (!busy() && selectedTemplate()) {
+    <button type="button" (click)="chooseTemplate(selectedTemplate())">Recarregar prévia</button>
+  }
+
+  <div class="actions">
+    <button
+      type="button"
+      (click)="download('pdf')"
+      [disabled]="busy() || !exportPreview() || dirty()"
+    >
+      Exportar PDF
+    </button>
+    <button
+      type="button"
+      (click)="download('docx')"
+      [disabled]="busy() || !exportPreview() || dirty()"
+    >
+      Exportar Word
+    </button>
+  </div>
+</dialog>

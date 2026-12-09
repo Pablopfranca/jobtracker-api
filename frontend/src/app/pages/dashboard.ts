@@ -25,6 +25,7 @@ import { avatarHue } from '../shared/avatar';
     Icon,
   ],
   templateUrl: './dashboard.html',
+  styleUrl: './dashboard.scss',
 })
 export class Dashboard {
   readonly avatarHue = avatarHue;

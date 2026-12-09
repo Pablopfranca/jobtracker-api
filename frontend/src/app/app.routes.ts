@@ -10,6 +10,11 @@ const authenticatedGuard: CanActivateFn = () =>
 
 export const routes: Routes = [
   {
+    path: 'curriculo',
+    canActivate: [authenticatedGuard],
+    loadComponent: () => import('./pages/resume').then((m) => m.Resume),
+  },
+  {
     path: 'perfil',
     canActivate: [authenticatedGuard],
     loadComponent: () => import('./pages/profile').then((m) => m.Profile),

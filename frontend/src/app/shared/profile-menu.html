@@ -35,6 +35,7 @@
       <p class="user-email">{{ store.api.session()?.email }}</p>
     </div>
     <a routerLink="/perfil" (click)="navigateToProfile()">Editar perfil</a>
+    <a routerLink="/curriculo" (click)="navigateToProfile()">Meu currículo</a>
     <button type="button" class="danger" (click)="logout()" [disabled]="store.busy()">Sair</button>
   </div>
 </details>

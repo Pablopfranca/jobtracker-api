@@ -115,6 +115,132 @@ Registros excluídos (exclusão lógica) não entram em nenhum indicador.
 - A distribuição tem um item por etapa ativa (`stageId`, `stageName`, `color`, `count`, `historical: false`). Candidaturas em etapas desativadas, ou fora do catálogo ativo, entram num único item com `stageName: "Etapa desativada"`, `historical: true` e sem `stageId`. A soma de `count` é igual a `totalApplications`.
 - O filtro de situação da lista usa as mesmas regras de Em andamento e Finalizadas.
 
+## Currículos
+
+No menu da imagem de perfil, **Meu currículo** abre `/curriculo`. O usuário informa
+e revisa os dados, salva uma versão, confere o PDF e aprova explicitamente o
+conteúdo antes de exportar PDF ou DOCX. Somente nome e e-mail da conta são
+preenchidos inicialmente; experiências e habilidades nunca são inferidas de
+candidaturas. Seções vazias são omitidas.
+
+O preenchimento é dividido em oito etapas, com formulários separados: dados
+pessoais, resumo, experiências, formação, habilidades, idiomas, projetos e
+certificações, e revisão. É possível voltar às etapas sem perder o rascunho;
+o salvamento definitivo ocorre na revisão.
+
+Cada experiência é enviada em `experiences`, com `company`, `role`, `startDate`
+(AAAA-MM-DD), `endDate`, `current` e `description`. Empresa, cargo e início são
+obrigatórios. Para emprego atual, envie `current: true` e `endDate: null`;
+caso contrário, informe término igual ou posterior ao início. São permitidas
+até 30 experiências. A migração V10 cria `resume_experiences`: cada registro tem
+chaves estrangeiras para o usuário e para a versão do currículo e mantém sua
+ordem de apresentação. As experiências são lidas dessa tabela, sem duplicação
+do conteúdo no JSON da versão. Novas revisões criam novos registros e preservam
+as experiências e os arquivos das versões anteriores.
+
+Textos livres de experiências das versões antigas continuam disponíveis para
+revisão. Eles não são divididos automaticamente em cargos ou empresas. Ao
+recadastrá-los como experiências individuais, remova o texto antigo na etapa de
+experiências para evitar duplicação no documento.
+
+Formação e habilidades também são cadastradas por itens, com botões para
+adicionar e remover registros. `educations` contém `institution`, `course`,
+`level`, `status`, `startDate` e `endDate`. Nível e situação são selecionados
+explicitamente. As situações aceitas são `Em andamento`, `Concluído` e
+`Interrompido`; formação em andamento não recebe término. Nos demais casos,
+o término deve ser igual ou posterior ao início. Até 30 formações são aceitas.
+
+`skills` contém até 100 itens com `name`, `category` e `level`. Nome é obrigatório;
+categoria e nível podem ser omitidos ou enviados vazios. Categorias: `Técnica`,
+`Comportamental`, `Ferramenta` e `Outra`. Níveis: `Básico`, `Intermediário`,
+`Avançado` e `Especialista`. Nenhuma proficiência é escolhida automaticamente.
+
+A migração V11 cria `resume_educations` e `resume_skills`, com relações ao usuário
+e à versão, posição de apresentação e validações de domínio. Os três tipos de
+itens são persistidos nas suas tabelas, na mesma transação da versão, e não são
+duplicados no JSON. Novas revisões preservam todos os registros e arquivos
+anteriores. Textos livres antigos de experiência, formação e habilidades aparecem
+somente para consulta nas etapas, com uma ação explícita para removê-los da nova
+revisão após recadastrá-los. O sistema não tenta interpretar ou dividir esses textos.
+
+Idiomas e projetos/certificações seguem o mesmo cadastro incremental. A migração
+V12 cria `resume_languages` e `resume_projects`, com vínculos ao usuário e à versão
+e posição de apresentação. A transação de salvamento persiste todos os tipos de
+itens nas tabelas correspondentes; o JSON da versão mantém essas listas vazias.
+
+`languages` aceita até 30 registros com `name` e `proficiency`, ambos obrigatórios.
+A proficiência deve ser escolhida entre `Básico`, `Intermediário`, `Avançado`,
+`Fluente` e `Nativo`; não há seleção automática.
+
+`projects` aceita até 30 registros. `name` e `type` são obrigatórios; `type` deve
+ser `Projeto` ou `Certificação`. `organization`, `description`, `url` e `date` são
+opcionais. `date` usa AAAA-MM-DD e representa a conclusão do projeto ou a emissão
+da certificação. Links devem ser URLs HTTP/HTTPS completas e permanecem clicáveis
+no PDF e no DOCX. Textos antigos dessas seções permanecem disponíveis para
+consulta e remoção explícita da nova revisão, sem conversão automática.
+
+Ao selecionar uma versão, os campos ficam disponíveis para edição. **Salvar
+alterações** atualiza essa mesma versão, incluindo nome, registros e arquivos PDF
+e Word, mantendo seu ID e sua data de criação. O salvamento aprova automaticamente
+o conteúdo atualizado e a exportação fica disponível após salvar.
+
+**Criar nova versão** preenche um rascunho com os dados da versão mais recente
+buscada na API, mesmo quando uma versão antiga está selecionada. O rascunho só é
+persistido ao salvar, inclusive se os dados forem mantidos sem alterações.
+As demais versões permanecem preservadas. Os nomes `curriculo-v{id}.pdf` e
+`curriculo-v{id}.docx`, as rotas e o cabeçalho `X-Resume-Version` identificam a
+versão. A migração V9 cria `resume_versions` sem alterar os dados existentes.
+
+Rotas autenticadas, restritas ao titular (inclusive para administradores):
+
+- `GET /api/resumes`: versões do usuário, da mais recente para a mais antiga.
+- `POST /api/resumes`: salva os dados e gera ambos os arquivos, verificando sua
+  extração de texto antes de persistir. Aceita `?name=Currículo%20Java` para definir
+  um nome opcional de até 100 caracteres. O nome é devolvido em `name` nas versões;
+  nomes vazios são tratados como ausentes. A migração V13 adiciona essa coluna sem
+  alterar os nomes das versões antigas.
+- `PUT /api/resumes/{id}`: atualiza a versão do usuário com o mesmo corpo e parâmetro
+  `name` usados no cadastro. Substitui os registros e regenera ambos os arquivos na
+  mesma transação, sem criar outra versão. Versões de outras contas retornam 404.
+- `GET /api/resumes/{id}/preview`: PDF da versão salva para revisão.
+- `POST /api/resumes/{id}/approve`: rota idempotente mantida para compatibilidade;
+  a interface não precisa chamá-la, pois a aprovação ocorre no salvamento.
+- `GET /api/resumes/{id}/export/pdf` e `/export/docx`: arquivos da versão salva,
+  disponíveis imediatamente após o salvamento.
+- `GET /api/resumes/templates`: modelos disponíveis, com `id`, `name` e arquivo
+  de referência (`source`). A prévia e as duas rotas de exportação aceitam
+  `?template=azul|classico|centralizado|ats`. IDs desconhecidos retornam 400.
+
+Não há bloqueio de criação por aprovação pendente. A migração V14 preenche
+`approved_at` das versões antigas ainda pendentes com a data do salvamento,
+preservando as aprovações já existentes e liberando também sua exportação.
+
+Na interface, **Exportar Currículo** abre uma janela com seleção do modelo,
+prévia e botões para PDF e Word. Os quatro layouts são adaptações dos PDFs em
+`src/main/resources/resume-templates`: cabeçalho azul, clássico, centralizado e
+ATS. Apenas os dados da versão são inseridos nos arquivos; fotos, informações
+pessoais e marcas dos PDFs de referência não são copiados. O catálogo e os
+parâmetros de cada layout ficam em `ResumeTemplates`. Modelos cujo arquivo de
+referência estiver ausente não são oferecidos. Sem `template`, a API continua
+retornando os arquivos originais armazenados com a versão; com `template`, gera
+os documentos a partir dos dados salvos da versão selecionada.
+
+O corpo do cadastro contém `name`, `email`, `phone`, `location`, `links` (até oito
+URLs HTTP/HTTPS) e `sections`. Cada seção contém `title`, `content` e
+`pageBreakBefore`. Os títulos aceitos são Resumo, Experiência profissional,
+Formação, Habilidades, Idiomas e Projetos e certificações. Nome e e-mail são
+obrigatórios. Campos opcionais devem ser enviados como strings ou listas vazias.
+
+O modelo A4 usa texto selecionável, fonte incorporada no PDF e links clicáveis.
+Ambos os formatos seguem o mesmo plano de linhas e quebras de página, incluindo
+quebras solicitadas por seção. O DOCX usa Liberation Sans; a renderização em
+editores pode variar caso a fonte seja substituída. Caracteres sem glifo no
+modelo são rejeitados em vez de serem descartados silenciosamente.
+
+`ResumeTests` cobre extração de texto, acentos, links, quebra de linha e de página,
+paginação automática, aprovação, imutabilidade e isolamento entre contas.
+O teste gera amostras e imagens de revisão em `target/resume-review`.
+
 ## Autenticação
 
 1. `POST /api/auth/register`
