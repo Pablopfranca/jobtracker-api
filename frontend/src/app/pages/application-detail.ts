@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, ElementRef, ViewChild, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule, NgForm } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -12,6 +12,7 @@ import { Icon } from '../shared/icon';
 
 @Component({
   imports: [FormsModule, RouterLink, Select, ApplicationActivity, Icon],
+  styleUrl: './application-detail.scss',
   template: `
     <div class="heading">
       <div>
@@ -34,15 +35,14 @@ import { Icon } from '../shared/icon';
     }
     @if (!loading() && application; as a) {
       <section class="detail-panel">
-        <h2>{{ a.jobTitle }} · {{ a.companyName }}</h2>
         @if (readOnly()) {
-          <dl class="record-details">
-            <dt>Vaga</dt>
-            <dd>{{ a.jobTitle }}</dd>
-            <dt>Empresa</dt>
-            <dd>{{ a.companyName }}</dd>
-            <dt>Etapa</dt>
-            <dd>
+          <div class="application-summary">
+            <div>
+              <p class="eyebrow">{{ a.companyName }}</p>
+              <h2>{{ a.jobTitle }}</h2>
+            </div>
+            <div class="application-stage">
+              <span class="muted">Etapa atual</span>
               <span
                 class="status-badge"
                 [class.status-final]="a.finalStage"
@@ -51,30 +51,61 @@ import { Icon } from '../shared/icon';
                 <span class="status-dot" aria-hidden="true"></span>
                 {{ a.stageName }}
               </span>
-            </dd>
-            <dt>Data da candidatura</dt>
-            <dd>{{ a.appliedAt.split('-').reverse().join('/') }}</dd>
-            <dt>Salário</dt>
-            <dd>{{ formatSalary(a.salary) }}</dd>
-            <dt>Link da vaga</dt>
-            <dd>
-              @if (jobLink(a.jobUrl); as link) {
-                <a [href]="link" target="_blank" rel="noopener noreferrer">{{ a.jobUrl }}</a>
-              } @else {
-                {{ a.jobUrl || 'Não informado' }}
-              }
-            </dd>
-            <dt>Descrição</dt>
-            <dd class="preserve-lines">{{ a.description || 'Não informada' }}</dd>
+            </div>
+          </div>
+          <dl class="application-facts">
+            <div>
+              <dt>Data da candidatura</dt>
+              <dd>{{ a.appliedAt.split('-').reverse().join('/') }}</dd>
+            </div>
+            <div>
+              <dt>Salário</dt>
+              <dd>{{ formatSalary(a.salary) }}</dd>
+            </div>
+            <div class="application-link">
+              <dt>Link da vaga</dt>
+              <dd>
+                @if (jobLink(a.jobUrl); as link) {
+                  <a [href]="link" target="_blank" rel="noopener noreferrer">{{ a.jobUrl }}</a>
+                } @else {
+                  {{ a.jobUrl || 'Não informado' }}
+                }
+              </dd>
+            </div>
           </dl>
+          <div class="application-description">
+            <h3>Descrição da vaga</h3>
+            <p class="preserve-lines">{{ a.description || 'Não informada' }}</p>
+          </div>
           <div class="actions">
+            <button
+              type="button"
+              (click)="openStageDialog()"
+              [disabled]="store.busy() || stagePending()"
+            >
+              Alterar etapa
+            </button>
             <a class="button-link" [routerLink]="['/candidaturas', a.id, 'editar']">
               Editar candidatura
             </a>
           </div>
         } @else {
+          <h2>{{ a.jobTitle }} · {{ a.companyName }}</h2>
+          <div class="stage-actions">
+            <span class="muted">
+              Etapa atual:
+              <strong>{{ a.stageName }}</strong>
+            </span>
+            <button
+              type="button"
+              (click)="openStageDialog()"
+              [disabled]="store.busy() || stagePending()"
+            >
+              Alterar etapa
+            </button>
+          </div>
           <form #form="ngForm" (ngSubmit)="save(form)">
-            <fieldset class="detail-form-grid" [disabled]="store.busy()">
+            <fieldset class="detail-form-grid" [disabled]="store.busy() || stagePending()">
               <label>
                 Vaga
                 <input name="jobTitle" [(ngModel)]="a.jobTitle" required maxlength="180" />
@@ -86,17 +117,6 @@ import { Icon } from '../shared/icon';
                   [options]="companyOptions()"
                   [(ngModel)]="a.companyId"
                   ariaLabel="Empresa"
-                  [disabled]="store.busy()"
-                  [required]="true"
-                />
-              </label>
-              <label>
-                Etapa
-                <app-select
-                  name="stageId"
-                  [options]="stageOptions()"
-                  [(ngModel)]="a.stageId"
-                  ariaLabel="Etapa"
                   [disabled]="store.busy()"
                   [required]="true"
                 />
@@ -126,7 +146,7 @@ import { Icon } from '../shared/icon';
             </fieldset>
             <div class="actions modal-actions">
               <a class="button-link" routerLink="/">Cancelar</a>
-              <button class="primary" [disabled]="form.invalid || store.busy()">
+              <button class="primary" [disabled]="form.invalid || store.busy() || stagePending()">
                 {{ store.busy() ? 'Salvando…' : 'Salvar alterações' }}
               </button>
             </div>
@@ -135,6 +155,64 @@ import { Icon } from '../shared/icon';
       </section>
       <app-application-activity [applicationId]="a.id" />
     }
+    <dialog #stageDialog aria-labelledby="stage-dialog-title" (cancel)="cancelStageDialog($event)">
+      <div class="heading">
+        <h2 id="stage-dialog-title">Alterar etapa</h2>
+        <button
+          type="button"
+          class="icon-button"
+          aria-label="Fechar"
+          (click)="closeStageDialog()"
+          [disabled]="stagePending()"
+        >
+          <app-icon name="x" [size]="18" />
+        </button>
+      </div>
+      <p class="muted">Etapa atual: {{ application?.stageName }}</p>
+      <form #stageForm="ngForm" (ngSubmit)="changeStage()">
+        <fieldset [disabled]="stagePending()">
+          <label>
+            Nova etapa
+            <app-select
+              name="stageId"
+              [options]="stageOptions()"
+              [(ngModel)]="nextStageId"
+              ariaLabel="Nova etapa"
+              [disabled]="stagePending()"
+              [required]="true"
+            />
+          </label>
+          <label>
+            Notas sobre a mudança (opcional)
+            <textarea
+              name="notes"
+              [(ngModel)]="stageNotes"
+              rows="4"
+              maxlength="1000"
+              aria-describedby="stage-notes-help"
+              placeholder="Registre o que aconteceu nesta mudança de etapa."
+            ></textarea>
+          </label>
+          <p id="stage-notes-help" class="muted">
+            As notas aparecerão na linha do tempo. Até 1.000 caracteres.
+          </p>
+        </fieldset>
+        @if (stageError()) {
+          <p class="error" role="alert">{{ stageError() }}</p>
+        }
+        <div class="actions modal-actions">
+          <button type="button" (click)="closeStageDialog()" [disabled]="stagePending()">
+            Cancelar
+          </button>
+          <button
+            class="primary"
+            [disabled]="stageForm.invalid || !nextStageId || stagePending() || store.busy()"
+          >
+            {{ stagePending() ? 'Salvando…' : 'Salvar etapa' }}
+          </button>
+        </div>
+      </form>
+    </dialog>
   `,
 })
 export class ApplicationDetail {
@@ -161,6 +239,13 @@ export class ApplicationDetail {
   }
   private readonly original = signal<Application | null>(null);
   application: Application | null = null;
+  stageNotes = '';
+  nextStageId: number | null = null;
+  readonly stagePending = signal(false);
+  readonly stageError = signal('');
+  @ViewChild('stageDialog', { static: true }) stageDialog!: ElementRef<HTMLDialogElement>;
+  @ViewChild('stageForm') stageForm?: NgForm;
+  @ViewChild(ApplicationActivity) activity?: ApplicationActivity;
   readonly companyOptions = computed(() => {
     const options = this.store.companies().map((c) => ({ value: c.id, label: c.name }));
     const current = this.original();
@@ -172,11 +257,11 @@ export class ApplicationDetail {
     return options;
   });
   readonly stageOptions = computed(() => {
-    const options = this.store.stages().map((s) => ({ value: s.id, label: s.name }));
-    const current = this.original();
-    if (current && !options.some((o) => o.value === current.stageId))
-      options.push({ value: current.stageId, label: current.stageName + ' (desativada)' });
-    return options;
+    const currentId = this.original()?.stageId;
+    return this.store
+      .stages()
+      .filter((s) => s.id !== currentId)
+      .map((s) => ({ value: s.id, label: s.name }));
   });
   constructor() {
     effect((onCleanup) => {
@@ -186,10 +271,14 @@ export class ApplicationDetail {
       let cancelled = false;
       onCleanup(() => {
         cancelled = true;
+        this.stageDialog?.nativeElement.close();
       });
       this.loading.set(true);
       this.loadError.set('');
       this.application = null;
+      this.stageNotes = '';
+      this.nextStageId = null;
+      this.stageError.set('');
       this.original.set(null);
       if (!session) return;
       if (!Number.isSafeInteger(id) || id <= 0) {
@@ -223,13 +312,83 @@ export class ApplicationDetail {
         });
     });
   }
+  openStageDialog() {
+    if (!this.application || this.store.busy() || this.stagePending()) return;
+    this.nextStageId = null;
+    this.stageNotes = '';
+    this.stageError.set('');
+    this.stageForm?.resetForm({ stageId: null, notes: '' });
+    this.stageDialog.nativeElement.showModal();
+  }
+
+  closeStageDialog() {
+    if (!this.stagePending()) this.stageDialog.nativeElement.close();
+  }
+
+  cancelStageDialog(event: Event) {
+    if (this.stagePending()) event.preventDefault();
+  }
+
+  async changeStage() {
+    const a = this.application;
+    if (
+      !a ||
+      !this.stageForm ||
+      this.stageForm.invalid ||
+      this.store.busy() ||
+      this.stagePending() ||
+      !this.stageOptions().some((s) => s.value === this.nextStageId)
+    )
+      return;
+    const session = this.store.api.session();
+    this.stagePending.set(true);
+    this.stageError.set('');
+    try {
+      const updated = await this.store.api.patch<Application>('/applications/' + a.id + '/stage', {
+        stageId: this.nextStageId,
+        notes: this.stageNotes.trim() || null,
+      });
+      if (this.application !== a || this.store.api.session() !== session) return;
+      const stage = {
+        stageId: updated.stageId,
+        stageName: updated.stageName,
+        finalStage: updated.finalStage,
+      };
+      Object.assign(a, stage);
+      this.original.update((original) => (original ? { ...original, ...stage } : original));
+      this.stageDialog.nativeElement.close();
+      this.store.notify('Etapa atualizada com sucesso.');
+      await this.activity?.loadHistory();
+      void this.store.run(() => this.store.load());
+    } catch (error) {
+      if (this.application === a && this.store.api.session() === session) {
+        const status = (error as HttpErrorResponse).status;
+        this.stageError.set(
+          status === 403
+            ? 'Você não tem permissão para alterar esta candidatura.'
+            : status === 404
+              ? 'Candidatura ou etapa não encontrada.'
+              : 'Não foi possível alterar a etapa. Tente novamente.',
+        );
+      }
+    } finally {
+      this.stagePending.set(false);
+    }
+  }
+
   save(form: NgForm) {
-    if (this.readOnly() || form.invalid || !this.application) return;
+    if (
+      this.readOnly() ||
+      form.invalid ||
+      !this.application ||
+      this.stagePending() ||
+      this.store.busy()
+    )
+      return;
     const a = this.application;
     void this.store.run(async () => {
       await this.store.api.put('/applications/' + a.id, {
         companyId: a.companyId,
-        stageId: a.stageId,
         jobTitle: a.jobTitle,
         salary: a.salary,
         jobUrl: a.jobUrl,

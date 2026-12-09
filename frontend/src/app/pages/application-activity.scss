@@ -51,6 +51,25 @@ p {
   margin: 0 0 4px;
 }
 
+.stage-note {
+  margin-top: 12px;
+  padding: 12px 16px;
+  border-radius: var(--radius-control);
+  background: var(--color-surface-muted);
+}
+
+.stage-note > span {
+  display: block;
+  margin-bottom: 6px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.stage-note p {
+  margin: 0;
+  line-height: 1.6;
+}
+
 .note-list {
   list-style: none;
   padding: 0;

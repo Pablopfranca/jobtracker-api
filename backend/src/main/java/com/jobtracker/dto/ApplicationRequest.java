@@ -14,4 +14,5 @@ public record ApplicationRequest(
         @DecimalMin("0.0") BigDecimal salary,
         @Size(max = 1000) String jobUrl,
         String description,
-        @NotNull LocalDate appliedAt) {}
+        @NotNull LocalDate appliedAt,
+        @Size(max = 1000) String stageNotes) {}

@@ -23,7 +23,10 @@
             </time>
           </p>
           @if (event.notes) {
-            <p class="preserve-lines">{{ event.notes }}</p>
+            <div class="stage-note">
+              <span class="muted">Nota da etapa</span>
+              <p class="preserve-lines">{{ event.notes }}</p>
+            </div>
           }
         </li>
       } @empty {

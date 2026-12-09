@@ -156,7 +156,13 @@ public class ApplicationService {
         if (!old.getId().equals(next.getId()))
             histories.save(
                     new ApplicationHistory(
-                            a, old, next, u, "Etapa alterada durante a atualização."));
+                            a,
+                            old,
+                            next,
+                            u,
+                            r.stageNotes() == null || r.stageNotes().isBlank()
+                                    ? "Etapa alterada durante a atualização."
+                                    : r.stageNotes().trim()));
         return dto(a);
     }
 

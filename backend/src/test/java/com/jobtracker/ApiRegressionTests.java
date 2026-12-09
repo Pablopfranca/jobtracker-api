@@ -939,6 +939,53 @@ class ApiRegressionTests {
         }
     }
 
+    @Test
+    void savesStageNotesWithApplicationUpdates() throws Exception {
+        String token = register(UUID.randomUUID() + "@example.com");
+        long companyId =
+                request(post("/api/companies"), token, Map.of("name", "Stage notes company"), 201)
+                        .get("id")
+                        .asLong();
+        JsonNode stages = request(get("/api/stages"), token, null, 200);
+        var payload = new java.util.HashMap<String, Object>();
+        payload.put("companyId", companyId);
+        payload.put("stageId", stages.get(0).get("id").asLong());
+        payload.put("jobTitle", "Developer");
+        payload.put("appliedAt", "2026-12-02");
+        String path =
+                "/api/applications/"
+                        + request(post("/api/applications"), token, payload, 201).get("id");
+
+        payload.put("stageId", stages.get(1).get("id").asLong());
+        payload.put("stageNotes", "x".repeat(1001));
+        request(put(path), token, payload, 400);
+        assertEquals(1, request(get(path + "/history"), token, null, 200).size());
+
+        payload.put("stageNotes", "  Entrevista agendada.\nConversar sobre o projeto.  ");
+        request(put(path), token, payload, 200);
+        JsonNode history = request(get(path + "/history"), token, null, 200);
+        assertEquals(2, history.size());
+        assertEquals(
+                "Entrevista agendada.\nConversar sobre o projeto.",
+                history.get(0).get("notes").asText());
+        assertEquals(
+                stages.get(0).get("name").asText(),
+                history.get(0).get("previousStageName").asText());
+        assertEquals(
+                stages.get(1).get("name").asText(), history.get(0).get("newStageName").asText());
+
+        payload.put("stageNotes", "Sem mudança de etapa");
+        request(put(path), token, payload, 200);
+        assertEquals(2, request(get(path + "/history"), token, null, 200).size());
+
+        payload.put("stageId", stages.get(2).get("id").asLong());
+        payload.put("stageNotes", "  ");
+        request(put(path), token, payload, 200);
+        assertEquals(
+                "Etapa alterada durante a atualização.",
+                request(get(path + "/history"), token, null, 200).get(0).get("notes").asText());
+    }
+
     private String register(String email) throws Exception {
         return request(
                         post("/api/auth/register"),
