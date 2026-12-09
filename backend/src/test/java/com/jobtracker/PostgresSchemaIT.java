@@ -36,8 +36,15 @@ class PostgresSchemaIT {
     @Test
     void emptyDatabaseIsMigratedToLatestVersion() {
         assertEquals(
-                List.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14"),
+                List.of(
+                        "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14",
+                        "15"),
                 successfulVersions(jdbc));
+        assertEquals(
+                1,
+                count(
+                        jdbc,
+                        "select count(*) from information_schema.columns where table_name = 'job_applications' and column_name = 'expected_salary' and is_nullable = 'YES'"));
         for (String table :
                 List.of(
                         "resume_educations",
@@ -159,7 +166,9 @@ class PostgresSchemaIT {
                 .migrate();
 
         assertEquals(
-                List.of("1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14"),
+                List.of(
+                        "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14",
+                        "15"),
                 successfulVersions(legacy));
         assertEquals(
                 1,

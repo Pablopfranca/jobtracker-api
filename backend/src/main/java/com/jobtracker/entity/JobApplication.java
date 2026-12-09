@@ -28,6 +28,8 @@ public class JobApplication {
 
     private BigDecimal salary;
 
+    private BigDecimal expectedSalary;
+
     @Column(length = 1000)
     private String jobUrl;
 
@@ -58,6 +60,7 @@ public class JobApplication {
             ApplicationStage stage,
             String title,
             BigDecimal salary,
+            BigDecimal expectedSalary,
             String url,
             String description,
             LocalDate appliedAt) {
@@ -66,6 +69,7 @@ public class JobApplication {
         this.stage = stage;
         this.jobTitle = title;
         this.salary = salary;
+        this.expectedSalary = expectedSalary;
         this.jobUrl = url;
         this.description = description;
         this.appliedAt = appliedAt;
@@ -78,6 +82,7 @@ public class JobApplication {
             ApplicationStage stage,
             String title,
             BigDecimal salary,
+            BigDecimal expectedSalary,
             String url,
             String description,
             LocalDate appliedAt) {
@@ -85,6 +90,7 @@ public class JobApplication {
         this.stage = stage;
         this.jobTitle = title;
         this.salary = salary;
+        this.expectedSalary = expectedSalary;
         this.jobUrl = url;
         this.description = description;
         this.appliedAt = appliedAt;
@@ -113,6 +119,10 @@ public class JobApplication {
 
     public BigDecimal getSalary() {
         return salary;
+    }
+
+    public BigDecimal getExpectedSalary() {
+        return expectedSalary;
     }
 
     public String getJobUrl() {

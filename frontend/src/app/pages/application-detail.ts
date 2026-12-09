@@ -62,6 +62,10 @@ import { Icon } from '../shared/icon';
               <dt>Salário</dt>
               <dd>{{ formatSalary(a.salary) }}</dd>
             </div>
+            <div>
+              <dt>Pretensão salarial</dt>
+              <dd>{{ formatSalary(a.expectedSalary) }}</dd>
+            </div>
             <div class="application-link">
               <dt>Link da vaga</dt>
               <dd>
@@ -128,6 +132,16 @@ import { Icon } from '../shared/icon';
               <label>
                 Salário
                 <input type="number" name="salary" [(ngModel)]="a.salary" min="0" step="0.01" />
+              </label>
+              <label>
+                Pretensão salarial
+                <input
+                  type="number"
+                  name="expectedSalary"
+                  [(ngModel)]="a.expectedSalary"
+                  min="0"
+                  step="0.01"
+                />
               </label>
               <label>
                 Link da vaga
@@ -391,6 +405,7 @@ export class ApplicationDetail {
         companyId: a.companyId,
         jobTitle: a.jobTitle,
         salary: a.salary,
+        expectedSalary: a.expectedSalary,
         jobUrl: a.jobUrl,
         description: a.description,
         appliedAt: a.appliedAt,

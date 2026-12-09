@@ -48,6 +48,7 @@ export interface Application {
   appliedAt: string;
   companyId: number;
   salary: number | null;
+  expectedSalary: number | null;
   jobUrl: string | null;
   description: string | null;
 }

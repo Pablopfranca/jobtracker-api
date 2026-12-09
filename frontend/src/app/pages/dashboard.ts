@@ -124,6 +124,8 @@ export class Dashboard {
     return {
       jobTitle: '',
       companyId: null as number | null,
+      salary: null as number | null,
+      expectedSalary: null as number | null,
       appliedAt: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`,
     };
   }

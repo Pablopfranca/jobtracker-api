@@ -13,6 +13,7 @@ public record ApplicationResponse(
         boolean finalStage,
         String jobTitle,
         BigDecimal salary,
+        BigDecimal expectedSalary,
         String jobUrl,
         String description,
         LocalDate appliedAt) {}

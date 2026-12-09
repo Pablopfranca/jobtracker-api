@@ -235,6 +235,28 @@
         Data da candidatura
         <input type="date" name="appliedAt" [(ngModel)]="application.appliedAt" required />
       </label>
+      <label>
+        Salário
+        <input
+          type="number"
+          name="salary"
+          [(ngModel)]="application.salary"
+          min="0"
+          step="0.01"
+          [disabled]="store.busy()"
+        />
+      </label>
+      <label>
+        Pretensão salarial
+        <input
+          type="number"
+          name="expectedSalary"
+          [(ngModel)]="application.expectedSalary"
+          min="0"
+          step="0.01"
+          [disabled]="store.busy()"
+        />
+      </label>
       <div class="actions modal-actions">
         <button type="button" (click)="close()" [disabled]="store.busy()">Cancelar</button>
         <button class="primary" [disabled]="applicationForm.invalid || store.busy()">

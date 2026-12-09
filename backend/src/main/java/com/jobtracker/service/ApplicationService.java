@@ -96,6 +96,7 @@ public class ApplicationService {
                 a.getStage().isFinal(),
                 a.getJobTitle(),
                 a.getSalary(),
+                a.getExpectedSalary(),
                 a.getJobUrl(),
                 a.getDescription(),
                 a.getAppliedAt());
@@ -120,6 +121,7 @@ public class ApplicationService {
                                 s,
                                 r.jobTitle(),
                                 r.salary(),
+                                r.expectedSalary(),
                                 r.jobUrl(),
                                 r.description(),
                                 r.appliedAt()));
@@ -152,7 +154,15 @@ public class ApplicationService {
                 a.getCompany().getId().equals(r.companyId())
                         ? a.getCompany()
                         : company(r.companyId(), u);
-        a.update(c, next, r.jobTitle(), r.salary(), r.jobUrl(), r.description(), r.appliedAt());
+        a.update(
+                c,
+                next,
+                r.jobTitle(),
+                r.salary(),
+                r.expectedSalary(),
+                r.jobUrl(),
+                r.description(),
+                r.appliedAt());
         if (!old.getId().equals(next.getId()))
             histories.save(
                     new ApplicationHistory(
@@ -179,6 +189,7 @@ public class ApplicationService {
                 next,
                 a.getJobTitle(),
                 a.getSalary(),
+                a.getExpectedSalary(),
                 a.getJobUrl(),
                 a.getDescription(),
                 a.getAppliedAt());

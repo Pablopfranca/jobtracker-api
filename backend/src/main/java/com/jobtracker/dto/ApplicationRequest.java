@@ -12,6 +12,7 @@ public record ApplicationRequest(
         Long stageId,
         @NotBlank @Size(max = 180) String jobTitle,
         @DecimalMin("0.0") BigDecimal salary,
+        @DecimalMin("0.0") BigDecimal expectedSalary,
         @Size(max = 1000) String jobUrl,
         String description,
         @NotNull LocalDate appliedAt,

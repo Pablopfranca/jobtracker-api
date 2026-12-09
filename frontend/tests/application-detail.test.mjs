@@ -36,7 +36,7 @@ function fixture(patch = async () => ({ stageId: 2, stageName: 'Entrevista', fin
     throw new Error(`Unexpected dependency: ${name}`);
   });
   const c = new exports.ApplicationDetail();
-  c.application = { id: 7, stageId: 1, stageName: 'Enviada', jobTitle: 'Unsaved title', companyId: 3, appliedAt: '2026-12-02' };
+  c.application = { id: 7, stageId: 1, stageName: 'Enviada', jobTitle: 'Unsaved title', companyId: 3, appliedAt: '2026-12-02', salary: 5000.25, expectedSalary: 6500.50 };
   c.original.set({ ...c.application, jobTitle: 'Original title' });
   let closed = 0, opened = 0, refreshed = 0, resets = 0;
   c.stageDialog = { nativeElement: { showModal: () => opened++, close: () => closed++ } };
@@ -68,6 +68,7 @@ test('saves stage and notes separately, refreshes history and preserves unsaved 
   assert.equal(c.application.stageId, 2);
   assert.equal(c.application.stageName, 'Entrevista');
   assert.equal(c.application.jobTitle, 'Unsaved title');
+  assert.equal(c.application.expectedSalary, 6500.50);
   assert.equal(c.original().jobTitle, 'Original title');
   assert.equal(counts().closed, 1);
   assert.equal(counts().refreshed, 1);
@@ -114,6 +115,8 @@ test('saving application fields does not submit stage changes or stage notes', a
   assert.equal(calls.length, 1);
   assert.equal(calls[0][0], '/applications/7');
   assert.equal(calls[0][1].jobTitle, 'Unsaved title');
+  assert.equal(calls[0][1].salary, 5000.25);
+  assert.equal(calls[0][1].expectedSalary, 6500.50);
   assert.equal('stageId' in calls[0][1], false);
   assert.equal('stageNotes' in calls[0][1], false);
 });

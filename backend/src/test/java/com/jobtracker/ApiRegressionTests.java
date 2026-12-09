@@ -986,6 +986,50 @@ class ApiRegressionTests {
                 request(get(path + "/history"), token, null, 200).get(0).get("notes").asText());
     }
 
+    @Test
+    void persistsExpectedSalaryIndependentlyAndPreservesItWhenChangingStage() throws Exception {
+        String token = register(UUID.randomUUID() + "@example.com");
+        long companyId =
+                request(post("/api/companies"), token, Map.of("name", "Salary company"), 201)
+                        .get("id")
+                        .asLong();
+        var payload = new java.util.HashMap<String, Object>();
+        payload.put("companyId", companyId);
+        payload.put("jobTitle", "Developer");
+        payload.put("appliedAt", "2026-12-09");
+        payload.put("salary", 5000.25);
+        payload.put("expectedSalary", -1);
+        request(post("/api/applications"), token, payload, 400);
+        payload.put("expectedSalary", 6500.50);
+        JsonNode created = request(post("/api/applications"), token, payload, 201);
+        String path = "/api/applications/" + created.get("id");
+        assertEquals(
+                6500.50, request(get(path), token, null, 200).get("expectedSalary").asDouble());
+        assertEquals(5000.25, created.get("salary").asDouble());
+        payload.put("expectedSalary", -0.01);
+        request(put(path), token, payload, 400);
+        payload.put("expectedSalary", 7000.75);
+        request(put(path), token, payload, 200);
+        JsonNode stages = request(get("/api/stages"), token, null, 200);
+        JsonNode changed =
+                request(
+                        patch(path + "/stage"),
+                        token,
+                        Map.of("stageId", stages.get(1).get("id").asLong()),
+                        200);
+        assertEquals(7000.75, changed.get("expectedSalary").asDouble());
+        assertEquals(5000.25, changed.get("salary").asDouble());
+        payload.put("expectedSalary", 0);
+        assertEquals(0, request(put(path), token, payload, 200).get("expectedSalary").asInt());
+        payload.put("expectedSalary", null);
+        assertTrue(request(put(path), token, payload, 200).get("expectedSalary").isNull());
+        payload.remove("expectedSalary");
+        assertTrue(
+                request(post("/api/applications"), token, payload, 201)
+                        .get("expectedSalary")
+                        .isNull());
+    }
+
     private String register(String email) throws Exception {
         return request(
                         post("/api/auth/register"),
