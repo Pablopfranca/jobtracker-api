@@ -17,7 +17,9 @@ RUN groupadd --system app && useradd --system --gid app app \
 WORKDIR /app
 COPY --from=build --chown=app:app /build/target/jobtracker-api-0.1.0.jar app.jar
 USER app
+# Reserva memória fora do heap no plano de 512 MB; o Compose fornece seu próprio valor.
+ENV JAVA_TOOL_OPTIONS="-Xmx256m -XX:+UseSerialGC"
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
-    CMD curl --fail --silent http://127.0.0.1:8080/actuator/health || exit 1
+    CMD curl --fail --silent "http://127.0.0.1:${SERVER_PORT:-${PORT:-8080}}/actuator/health" || exit 1
 ENTRYPOINT ["java","-jar","app.jar"]

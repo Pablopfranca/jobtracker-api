@@ -1,5 +1,5 @@
 server:
-  port: ${SERVER_PORT:8080}
+  port: ${PORT:8080}
   shutdown: graceful
 management:
   endpoints:
@@ -54,6 +54,7 @@ spring:
     activate:
       on-profile: postgres
   datasource:
+    # SPRING_DATASOURCE_{URL,USERNAME,PASSWORD} têm precedência; o Compose usa DATABASE_*.
     url: ${DATABASE_URL:jdbc:postgresql://127.0.0.1:5433/jobtracker}
     username: ${DATABASE_USERNAME:jobtracker}
     password: ${DATABASE_PASSWORD:jobtracker}
