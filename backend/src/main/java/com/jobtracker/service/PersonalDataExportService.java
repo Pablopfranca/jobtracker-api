@@ -94,6 +94,7 @@ public class PersonalDataExportService {
     private final PasswordEncoder passwordEncoder;
     private final SlidingWindowRateLimiter rateLimiter;
     private final ObjectMapper mapper;
+    private final com.jobtracker.repository.ApplicationResumeFileRepository resumeFiles;
 
     public PersonalDataExportService(
             UserRepository users,
@@ -103,7 +104,8 @@ public class PersonalDataExportService {
             CompanyRepository companies,
             PasswordEncoder passwordEncoder,
             SlidingWindowRateLimiter rateLimiter,
-            ObjectMapper mapper) {
+            ObjectMapper mapper,
+            com.jobtracker.repository.ApplicationResumeFileRepository resumeFiles) {
         this.users = users;
         this.apps = apps;
         this.notes = notes;
@@ -112,6 +114,7 @@ public class PersonalDataExportService {
         this.passwordEncoder = passwordEncoder;
         this.rateLimiter = rateLimiter;
         this.mapper = mapper;
+        this.resumeFiles = resumeFiles;
     }
 
     @Transactional(readOnly = true)
@@ -160,20 +163,31 @@ public class PersonalDataExportService {
         json.put("empresas", companyRows);
 
         try {
-            return zip(
-                    Map.of(
-                            "dados.json",
-                            mapper.writerWithDefaultPrettyPrinter().writeValueAsBytes(json),
-                            "candidaturas.csv",
-                            csvTable(APPLICATION_COLUMNS, applications),
-                            "historico.csv",
-                            csvTable(HISTORY_COLUMNS, history),
-                            "observacoes.csv",
-                            csvTable(NOTE_COLUMNS, notesRows),
-                            "empresas.csv",
-                            csvTable(COMPANY_COLUMNS, companyRows),
-                            "LEIA-ME.txt",
-                            README_TEXT.getBytes(StandardCharsets.UTF_8)));
+            var entries =
+                    new LinkedHashMap<String, byte[]>(
+                            Map.of(
+                                    "dados.json",
+                                    mapper.writerWithDefaultPrettyPrinter().writeValueAsBytes(json),
+                                    "candidaturas.csv",
+                                    csvTable(APPLICATION_COLUMNS, applications),
+                                    "historico.csv",
+                                    csvTable(HISTORY_COLUMNS, history),
+                                    "observacoes.csv",
+                                    csvTable(NOTE_COLUMNS, notesRows),
+                                    "empresas.csv",
+                                    csvTable(COMPANY_COLUMNS, companyRows),
+                                    "LEIA-ME.txt",
+                                    README_TEXT.getBytes(StandardCharsets.UTF_8)));
+            for (var file :
+                    resumeFiles.findByApplicationIdIn(
+                            applications.stream()
+                                    .map(application -> (Long) application.get("id"))
+                                    .toList())) {
+                entries.put(
+                        "curriculos/" + file.getApplicationId() + "-" + file.getFileName(),
+                        file.getContent());
+            }
+            return zip(entries);
         } catch (IOException exception) {
             throw new IllegalStateException("Não foi possível gerar a exportação.");
         }

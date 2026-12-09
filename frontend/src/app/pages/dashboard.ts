@@ -1,4 +1,5 @@
-import { Component, ElementRef, ViewChild, computed, inject } from '@angular/core';
+import { Component, ElementRef, ViewChild, computed, inject, signal } from '@angular/core';
+import { applicationWithResume, resumeFileError } from '../shared/resume-file';
 import { FormsModule, NgForm } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
@@ -119,6 +120,13 @@ export class Dashboard {
   }
   @ViewChild('applicationDialog', { static: true }) dialog!: ElementRef<HTMLDialogElement>;
   @ViewChild('applicationForm') form?: NgForm;
+  @ViewChild('resumeFileInput') resumeFileInput?: ElementRef<HTMLInputElement>;
+  resumeFile: File | null = null;
+  readonly resumeError = signal('');
+  selectResume(event: Event) {
+    this.resumeFile = (event.target as HTMLInputElement).files?.[0] ?? null;
+    this.resumeError.set(resumeFileError(this.resumeFile));
+  }
   private emptyApplication() {
     const now = new Date();
     return {
@@ -133,6 +141,9 @@ export class Dashboard {
   open() {
     this.store.error.set('');
     this.application = this.emptyApplication();
+    this.resumeFile = null;
+    this.resumeError.set('');
+    if (this.resumeFileInput) this.resumeFileInput.nativeElement.value = '';
     this.form?.resetForm(this.application);
     this.dialog.nativeElement.showModal();
   }
@@ -143,9 +154,12 @@ export class Dashboard {
     if (this.store.busy()) event.preventDefault();
   }
   create() {
-    if (!this.form || this.form.invalid) return;
+    if (!this.form || this.form.invalid || this.store.busy() || this.resumeError()) return;
     void this.store.run(async () => {
-      await this.store.api.post('/applications', this.application);
+      await this.store.api.post(
+        '/applications',
+        applicationWithResume(this.application, this.resumeFile),
+      );
       this.dialog.nativeElement.close();
       await this.store.load();
       this.store.notify('Candidatura cadastrada com sucesso.');

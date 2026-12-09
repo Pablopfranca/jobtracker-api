@@ -1,0 +1,64 @@
+<section class="detail-panel" aria-labelledby="resume-file-title" [attr.aria-busy]="pending()">
+  <h2 id="resume-file-title">Currículo usado na candidatura</h2>
+  @if (loading()) {
+    <p class="loading-state" role="status">Carregando currículo…</p>
+  } @else if (loadError()) {
+    <p class="error" role="alert">{{ loadError() }}</p>
+    <button type="button" (click)="load()" [disabled]="pending()">Tentar novamente</button>
+  } @else if (!metadata()) {
+    <p class="muted">Nenhum currículo anexado a esta candidatura.</p>
+  }
+  @if (metadata(); as file) {
+    <div class="resume-file-heading">
+      <p class="resume-file-name">{{ file.fileName }}</p>
+      @if (downloadUrl()) {
+        <a class="button-link" [href]="downloadUrl()" [download]="file.fileName">
+          Baixar currículo
+        </a>
+      }
+    </div>
+  }
+  @if (preview(); as url) {
+    <iframe
+      class="resume-file-preview"
+      [src]="url"
+      title="Pré-visualização do currículo usado na candidatura"
+    ></iframe>
+    <p class="muted">
+      Se o navegador não exibir o PDF, use “Baixar currículo” para abrir o arquivo.
+    </p>
+  }
+  @if (!readOnly()) {
+    <div class="resume-upload">
+      <label>
+        {{ metadata() ? 'Substituir currículo' : 'Anexar currículo' }}
+        <input
+          #fileInput
+          type="file"
+          accept=".pdf,application/pdf"
+          (change)="selectFile($event)"
+          [disabled]="pending() || loading()"
+          aria-describedby="resume-file-help"
+        />
+      </label>
+      <p id="resume-file-help" class="muted">
+        PDF de até 5 MB. Ao substituir, o novo arquivo será o currículo vinculado a esta
+        candidatura.
+      </p>
+      <button
+        type="button"
+        class="primary"
+        (click)="upload(fileInput)"
+        [disabled]="!selectedFile || !!fileError(selectedFile) || pending() || loading()"
+      >
+        {{ pending() ? 'Salvando…' : 'Salvar currículo' }}
+      </button>
+    </div>
+  }
+  @if (uploadError()) {
+    <p class="error" role="alert">{{ uploadError() }}</p>
+  }
+  @if (success()) {
+    <p class="success" role="status">{{ success() }}</p>
+  }
+</section>

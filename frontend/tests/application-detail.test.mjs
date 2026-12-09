@@ -33,6 +33,7 @@ function fixture(patch = async () => ({ stageId: 2, stageName: 'Entrevista', fin
     if (name === '../shared/icon') return { Icon: class {} };
     if (name === '../shared/url') return { safeHttpUrl: (url) => url };
     if (name === './application-activity') return { ApplicationActivity: class {} };
+    if (name === './application-resume') return { ApplicationResume: class {} };
     throw new Error(`Unexpected dependency: ${name}`);
   });
   const c = new exports.ApplicationDetail();

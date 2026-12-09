@@ -6,12 +6,13 @@ import { Application } from '../api';
 import { TrackerStore } from '../tracker.store';
 import { Select } from '../shared/select';
 import { ApplicationActivity } from './application-activity';
+import { ApplicationResume } from './application-resume';
 import { HttpErrorResponse } from '@angular/common/http';
 import { safeHttpUrl } from '../shared/url';
 import { Icon } from '../shared/icon';
 
 @Component({
-  imports: [FormsModule, RouterLink, Select, ApplicationActivity, Icon],
+  imports: [FormsModule, RouterLink, Select, ApplicationActivity, ApplicationResume, Icon],
   styleUrl: './application-detail.scss',
   template: `
     <div class="heading">
@@ -167,6 +168,7 @@ import { Icon } from '../shared/icon';
           </form>
         }
       </section>
+      <app-application-resume [applicationId]="a.id" [readOnly]="readOnly()" />
       <app-application-activity [applicationId]="a.id" />
     }
     <dialog #stageDialog aria-labelledby="stage-dialog-title" (cancel)="cancelStageDialog($event)">

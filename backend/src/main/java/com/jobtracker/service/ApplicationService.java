@@ -5,23 +5,29 @@ import com.jobtracker.dto.ApplicationNoteRequest;
 import com.jobtracker.dto.ApplicationNoteResponse;
 import com.jobtracker.dto.ApplicationRequest;
 import com.jobtracker.dto.ApplicationResponse;
+import com.jobtracker.dto.ApplicationResumeFileResponse;
 import com.jobtracker.dto.ApplicationStageChange;
 import com.jobtracker.entity.ApplicationHistory;
 import com.jobtracker.entity.ApplicationNote;
+import com.jobtracker.entity.ApplicationResumeFile;
 import com.jobtracker.entity.ApplicationStage;
 import com.jobtracker.entity.Company;
 import com.jobtracker.entity.JobApplication;
 import com.jobtracker.entity.User;
 import com.jobtracker.enums.CompanyApprovalStatus;
 import com.jobtracker.repository.ApplicationRepository;
+import com.jobtracker.repository.ApplicationResumeFileRepository;
 import com.jobtracker.repository.CompanyRepository;
 import com.jobtracker.repository.HistoryRepository;
 import com.jobtracker.repository.NoteRepository;
 import com.jobtracker.repository.StageRepository;
 import com.jobtracker.repository.UserRepository;
+import java.io.IOException;
 import java.util.*;
+import org.apache.pdfbox.Loader;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class ApplicationService {
@@ -31,6 +37,7 @@ public class ApplicationService {
     private final HistoryRepository histories;
     private final NoteRepository notes;
     private final UserRepository users;
+    private final ApplicationResumeFileRepository resumeFiles;
 
     public ApplicationService(
             ApplicationRepository a,
@@ -38,13 +45,69 @@ public class ApplicationService {
             StageRepository s,
             HistoryRepository h,
             NoteRepository n,
-            UserRepository u) {
+            UserRepository u,
+            ApplicationResumeFileRepository resumeFiles) {
         apps = a;
         companies = c;
         stages = s;
         histories = h;
         notes = n;
         users = u;
+        this.resumeFiles = resumeFiles;
+    }
+
+    @Transactional
+    public ApplicationResponse createWithResume(
+            ApplicationRequest request, MultipartFile file, String email) {
+        var application = create(request, email);
+        saveResume(application.id(), file, email);
+        return application;
+    }
+
+    @Transactional
+    public ApplicationResumeFileResponse saveResume(Long id, MultipartFile file, String email) {
+        owned(id, email);
+        if (file == null || file.isEmpty() || file.getSize() > 5 * 1024 * 1024)
+            throw new IllegalArgumentException("Selecione um currículo em PDF de até 5 MB.");
+        String name =
+                Optional.ofNullable(file.getOriginalFilename())
+                        .orElse("curriculo.pdf")
+                        .replace('\\', '/');
+        name = name.substring(name.lastIndexOf('/') + 1).replaceAll("[\\p{Cntrl}]", "").trim();
+        if (name.length() > 180 || !name.toLowerCase(Locale.ROOT).endsWith(".pdf"))
+            throw new IllegalArgumentException(
+                    "O currículo deve ser um arquivo PDF com nome de até 180 caracteres.");
+        try {
+            byte[] content = file.getBytes();
+            try (var pdf = Loader.loadPDF(content)) {
+                if (pdf.isEncrypted() || pdf.getNumberOfPages() == 0)
+                    throw new IllegalArgumentException(
+                            "Envie um PDF com páginas e sem proteção por senha.");
+            }
+            return resumeInfo(resumeFiles.save(new ApplicationResumeFile(id, name, content)));
+        } catch (IOException exception) {
+            throw new IllegalArgumentException(
+                    "Não foi possível ler o arquivo. Envie um PDF válido e sem senha.");
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public ApplicationResumeFileResponse resumeMetadata(Long id, String email) {
+        owned(id, email);
+        return resumeFiles.findById(id).map(this::resumeInfo).orElse(null);
+    }
+
+    @Transactional(readOnly = true)
+    public ApplicationResumeFile resumeFile(Long id, String email) {
+        owned(id, email);
+        return resumeFiles
+                .findById(id)
+                .orElseThrow(() -> new NoSuchElementException("Currículo não encontrado."));
+    }
+
+    private ApplicationResumeFileResponse resumeInfo(ApplicationResumeFile file) {
+        return new ApplicationResumeFileResponse(
+                file.getFileName(), file.getContent().length, file.getUploadedAt());
     }
 
     private User user(String email) {

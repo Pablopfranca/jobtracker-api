@@ -236,6 +236,23 @@
         <input type="date" name="appliedAt" [(ngModel)]="application.appliedAt" required />
       </label>
       <label>
+        Currículo usado na candidatura (opcional)
+        <input
+          #resumeFileInput
+          type="file"
+          accept=".pdf,application/pdf"
+          (change)="selectResume($event)"
+          [disabled]="store.busy()"
+          aria-describedby="new-resume-help"
+        />
+      </label>
+      <p id="new-resume-help" class="muted">
+        PDF de até 5 MB. Você poderá visualizar o arquivo na candidatura.
+      </p>
+      @if (resumeError()) {
+        <p class="error" role="alert">{{ resumeError() }}</p>
+      }
+      <label>
         Salário
         <input
           type="number"
@@ -259,7 +276,10 @@
       </label>
       <div class="actions modal-actions">
         <button type="button" (click)="close()" [disabled]="store.busy()">Cancelar</button>
-        <button class="primary" [disabled]="applicationForm.invalid || store.busy()">
+        <button
+          class="primary"
+          [disabled]="applicationForm.invalid || store.busy() || !!resumeError()"
+        >
           {{ store.busy() ? 'Salvando…' : 'Salvar candidatura' }}
         </button>
       </div>
